@@ -46,20 +46,24 @@ Tests never call Claude or send real email.
 
 ## Deploy it
 
-One image holds the API and the frontend. Pushing to `main` tests it, builds it and pushes
-it to Amazon ECR as `koya-proposals-main`. The repository needs the secrets `AWS_ACCESS_KEY`
-and `AWS_SECRET_KEY`.
+The API runs on AWS ECS, the frontend on Vercel and the database on Supabase. Browsers only
+talk to Vercel, which forwards `/api/` to ECS.
 
-Run the image on port 8000 behind HTTPS, with the health check on `/api/health/` and these
-settings (see [server/.env.template](server/.env.template)). Turn off the Supabase Data API,
-because it can expose the tables publicly:
+1. **Database:** create a Supabase project and turn off its Data API, because it can expose
+   the tables publicly.
+2. **API:** pushing to `main` builds the image and pushes it to Amazon ECR as
+   `koya-proposals-main`. The GitHub repository needs the secrets `AWS_ACCESS_KEY` and
+   `AWS_SECRET_KEY`. Run the image on ECS on port 80, with the health check on
+   `/api/health/` and the settings below.
+3. **Frontend:** put the ECS address in [frontend/vercel.json](frontend/vercel.json), then
+   import the repository in Vercel with `frontend` as the root directory.
 
 | Setting | Value |
 | --- | --- |
 | `SECRET_KEY` | A long random value |
-| `ALLOWED_HOSTS` | The site's host name |
-| `CSRF_TRUSTED_ORIGINS`, `PUBLIC_URL` | The site's full `https://` address |
-| `NUM_PROXIES` | How many proxies sit in front, usually `1` |
+| `ALLOWED_HOSTS` | The ECS host name |
+| `CSRF_TRUSTED_ORIGINS` | The ECS `https://` address, for the admin site |
+| `PUBLIC_URL` | The Vercel `https://` address, used in emailed links |
 | `DB_*`, `DB_SSLMODE=require` | The Supabase database, using its session pooler |
 | `ANTHROPIC_API_KEY` | The Claude key |
 | `RESEND_API_KEY` | The Resend key |

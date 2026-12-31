@@ -3,20 +3,19 @@ from django.contrib.auth import authenticate
 from rest_framework.authtoken.models import Token
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from koya_proposals.parsers import get_text
 
 from .models import Profile
 from .serializers import ProfileSerializer
+from .throttles import LoginRateThrottle
 
 
 class LoginAPIView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "login"
+    throttle_classes = [LoginRateThrottle]
 
     def post(self, request, *args, **kwargs):
         user = authenticate(

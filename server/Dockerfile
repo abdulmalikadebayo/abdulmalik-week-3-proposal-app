@@ -1,32 +1,22 @@
-# Build from the repository root: docker build -f server/Dockerfile -t koya-proposals .
-
-FROM node:26-slim AS frontend
-WORKDIR /frontend
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci --no-fund --no-audit
-COPY frontend/ ./
-RUN npm run build
-
 FROM python:3.15-slim
-ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/app/src
+
+ENV PYTHONUNBUFFERED=1
+
+RUN mkdir /app
 WORKDIR /app
 
-COPY server/Pipfile server/Pipfile.lock ./
-RUN pip install --no-cache-dir pipenv \
-    && pipenv install --system --deploy \
-    && pip uninstall -y pipenv virtualenv
+# Add Pipfiles to image and install them
+COPY . /app
 
-COPY server/src ./src
-COPY server/scripts/entrypoint.sh /entrypoint.sh
-COPY --from=frontend /frontend/dist ./frontend
-ENV FRONTEND_DIST=/app/frontend
+# Install Pipenv and run
+RUN pip install pipenv --no-cache-dir
+RUN pipenv install --system --deploy --ignore-pipfile
 
-# The key here is only for this build step and is never used to run the app.
-RUN SECRET_KEY=build-only python src/manage.py collectstatic --no-input \
-    && chmod 755 /entrypoint.sh \
-    && chmod -R a+rX /app \
-    && useradd --system --no-create-home app
-USER app
+# Collect the admin site's files. This key is only used for this step.
+RUN SECRET_KEY=build-only python src/manage.py collectstatic --no-input
 
-EXPOSE 8000
+# Add Django entrypoint script to docker
+COPY ./scripts/entrypoint.sh /entrypoint.sh
+RUN chmod u+x /entrypoint.sh
+
 ENTRYPOINT ["/entrypoint.sh"]

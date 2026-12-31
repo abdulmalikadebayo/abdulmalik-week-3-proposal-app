@@ -55,4 +55,4 @@ tidy:
 
 .PHONY: docker/build
 docker/build:
-	docker build -f ./Dockerfile -t koya-proposals:latest ..
+	docker build -f ./Dockerfile -t koya-proposals:latest .

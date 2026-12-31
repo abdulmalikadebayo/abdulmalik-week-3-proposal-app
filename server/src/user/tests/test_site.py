@@ -1,8 +1,5 @@
-import tempfile
-from pathlib import Path
-
 from django.core.cache import cache
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.test import TestCase
 
 
 class HealthTests(TestCase):
@@ -24,21 +21,20 @@ class LoginLimitTests(TestCase):
         ]
         self.assertEqual(codes, [400] * 10 + [429])
 
+    def test_changing_the_forwarded_address_does_not_reset_the_limit(self):
+        data = {"username": "a@example.com", "password": "guess"}
+        codes = [
+            self.client.post(
+                "/api/user/login/",
+                data,
+                headers={"x-forwarded-for": f"10.0.0.{i}, 1.1.1.1"},
+            ).status_code
+            for i in range(11)
+        ]
+        self.assertEqual(codes[-1], 429)
 
-class FrontendTests(SimpleTestCase):
-    def test_every_page_address_loads_the_app(self):
-        with tempfile.TemporaryDirectory() as folder:
-            Path(folder, "index.html").write_text("<div id=root></div>")
-            with override_settings(FRONTEND_DIST=Path(folder)):
-                for path in ("/", "/proposals/4", "/p/some-token"):
-                    response = self.client.get(path)
-                    self.assertContains(response, "id=root")
-                    self.assertEqual(response["Cache-Control"], "no-cache")
-
-    def test_unknown_api_addresses_do_not_return_a_page(self):
-        response = self.client.get("/api/nope/")
-        self.assertEqual(response.status_code, 404)
-
-    def test_a_missing_build_is_explained(self):
-        with override_settings(FRONTEND_DIST=Path("/nowhere")):
-            self.assertContains(self.client.get("/"), "not been built", status_code=404)
+    def test_one_blocked_account_does_not_block_another(self):
+        for _ in range(11):
+            self.client.post("/api/user/login/", {"username": "a@example.com"})
+        response = self.client.post("/api/user/login/", {"username": "b@example.com"})
+        self.assertEqual(response.status_code, 400)
