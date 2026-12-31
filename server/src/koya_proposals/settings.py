@@ -189,7 +189,7 @@ PUBLIC_URL = env("PUBLIC_URL", "http://localhost:5173").rstrip("/")
 # https://resend.com/docs/send-with-django-smtp
 RESEND_API_KEY = env("RESEND_API_KEY")
 RESEND_SMTP_HOST = "smtp.resend.com"
-RESEND_SMTP_PORT = 587
+RESEND_SMTP_PORT = 2587  # 587 is unreliable on some networks
 RESEND_SMTP_USERNAME = "resend"
 
 MAILERS = {
