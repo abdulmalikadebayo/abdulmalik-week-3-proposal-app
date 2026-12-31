@@ -1,0 +1,19 @@
+# Local development database only.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: proposals
+      POSTGRES_USER: proposals
+      POSTGRES_PASSWORD: proposals
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U proposals"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  db:

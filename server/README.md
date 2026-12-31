@@ -1,0 +1,16 @@
+# Koya Proposals Backend
+
+## Setup
+
+Needs Python 3.15, pipenv (`brew install pipenv`) and Docker.
+
+```bash
+cp .env.template .env   # then set SECRET_KEY
+make setup              # install, start PostgreSQL, migrate, create a local admin, run
+```
+
+## Everyday commands
+
+- `make run`: API on http://localhost:8001
+- `make test`: all tests
+- `make tidy`: format the code
