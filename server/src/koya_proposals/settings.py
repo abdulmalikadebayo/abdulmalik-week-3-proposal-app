@@ -192,30 +192,22 @@ RESEND_SMTP_HOST = "smtp.resend.com"
 RESEND_SMTP_PORT = 587
 RESEND_SMTP_USERNAME = "resend"
 
-# Without a Resend key, email goes to Mailpit, the local fake inbox
-MAILPIT_HOST = env("MAILPIT_HOST")
-
-if RESEND_API_KEY:
-    MAILER_OPTIONS = {
-        "host": RESEND_SMTP_HOST,
-        "port": RESEND_SMTP_PORT,
-        "username": RESEND_SMTP_USERNAME,
-        "password": RESEND_API_KEY,
-        "use_tls": True,
-        "timeout": 20,
-    }
-else:
-    MAILER_OPTIONS = {"host": MAILPIT_HOST, "port": 1025, "timeout": 20}
-
 MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
-        "OPTIONS": MAILER_OPTIONS,
+        "OPTIONS": {
+            "host": RESEND_SMTP_HOST,
+            "port": RESEND_SMTP_PORT,
+            "username": RESEND_SMTP_USERNAME,
+            "password": RESEND_API_KEY,
+            "use_tls": True,
+            "timeout": 20,
+        },
     }
 }
 
-EMAIL_CONFIGURED = bool(RESEND_API_KEY or MAILPIT_HOST)
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Koya Talent <proposals@localhost>")
+EMAIL_CONFIGURED = bool(RESEND_API_KEY)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Koya Talent <onboarding@resend.dev>")
 DAILY_EMAIL_LIMIT = int(env("DAILY_EMAIL_LIMIT", "30"))
 
 # Logging

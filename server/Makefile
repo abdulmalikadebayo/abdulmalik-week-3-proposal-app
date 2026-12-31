@@ -2,8 +2,6 @@ export PIPENV_VERBOSITY=-1
 
 .PHONY: setup
 setup:
-	pipenv sync --dev
-	make db
 	make migrate
 	make superuser
 	make run
@@ -31,12 +29,9 @@ superuser:
 demo:
 	pipenv run python src/manage.py seed_demo
 
-.PHONY: migrations
-migrations:
-	pipenv run python src/manage.py makemigrations
-
 .PHONY: migrate
 migrate:
+	pipenv run python src/manage.py makemigrations
 	pipenv run python src/manage.py migrate
 
 .PHONY: test
@@ -52,6 +47,16 @@ tidy:
 	pipenv run autoflake --in-place --remove-all-unused-imports -r --exclude migrations ./src
 	pipenv run isort --atomic ./src/
 	pipenv run black ./src/ --exclude=migrations
+
+.PHONY: clean
+clean:
+	rm -rf ./src/db.sqlite3
+	rm -rf ./src/__pycache__
+	rm -rf ./src/koya_proposals/__pycache__
+
+.PHONY: run/gunicorn
+run/gunicorn:
+	PYTHONPATH=src pipenv run gunicorn koya_proposals.wsgi:application --bind 0.0.0.0:8000
 
 .PHONY: docker/build
 docker/build:

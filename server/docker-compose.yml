@@ -1,4 +1,4 @@
-# Local development only: a database and a fake email inbox.
+# Local development only: a database.
 services:
   db:
     image: postgres:17-alpine
@@ -14,12 +14,6 @@ services:
       test: ["CMD-SHELL", "pg_isready -U proposals"]
       interval: 2s
       retries: 30
-
-  mail:
-    image: axllent/mailpit
-    ports:
-      - "127.0.0.1:1025:1025"
-      - "127.0.0.1:8025:8025"
 
 volumes:
   db:

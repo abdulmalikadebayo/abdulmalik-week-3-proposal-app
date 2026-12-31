@@ -23,7 +23,7 @@ Needs Python 3.15, pipenv, Node 26 and Docker.
 cd server
 cp .env.template .env    # set SECRET_KEY, ANTHROPIC_API_KEY and the DEMO_* passwords
 pipenv sync --dev
-make db migrate demo     # database, fake email inbox, tables and two demo accounts
+make db migrate demo     # database, tables and two demo accounts
 make run                 # API on http://localhost:8001
 ```
 
@@ -33,7 +33,7 @@ npm ci
 npm run dev              # app on http://localhost:5173
 ```
 
-Emails go to a fake inbox at http://localhost:8025 until `RESEND_API_KEY` is set.
+Emails are real and go through Resend. Set `RESEND_API_KEY` and a verified sender in `.env`.
 
 ## Test it
 
