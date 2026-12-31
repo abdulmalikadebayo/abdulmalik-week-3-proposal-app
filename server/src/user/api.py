@@ -1,10 +1,12 @@
 from django.contrib.auth import authenticate
-from django.db import connection
 
 from rest_framework.authtoken.models import Token
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
+
+from koya_proposals.parsers import get_text
 
 from .models import Profile
 from .serializers import ProfileSerializer
@@ -13,15 +15,13 @@ from .serializers import ProfileSerializer
 class LoginAPIView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
-
-    @staticmethod
-    def sanitize_string(s: str) -> str:
-        return str(s or "").strip().lower()
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
 
     def post(self, request, *args, **kwargs):
         user = authenticate(
-            username=self.sanitize_string(request.data.get("username")),
-            password=str(request.data.get("password") or ""),
+            username=get_text(request, "username").strip().lower(),
+            password=get_text(request, "password"),
         )
         if not user:
             return Response(data=dict(error="Invalid username or password"), status=400)
@@ -49,13 +49,3 @@ class RetrieveProfileAPIView(APIView):
             data=ProfileSerializer(request.user.profile).data,
             status=200,
         )
-
-
-class HealthAPIView(APIView):
-    authentication_classes = []
-    permission_classes = [AllowAny]
-
-    def get(self, request):
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT 1")
-        return Response(data=dict(status="ok"), status=200)

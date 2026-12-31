@@ -1,4 +1,5 @@
 from django.contrib.auth.models import User
+from django.core.cache import cache
 
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
@@ -8,6 +9,7 @@ from user.models import Profile
 
 class LoginTests(APITestCase):
     def setUp(self):
+        cache.clear()
         self.user = User.objects.create_user(
             username="sales@demo.com", email="sales@demo.com", password="a-good-pass-1"
         )
@@ -55,10 +57,3 @@ class LoginTests(APITestCase):
     def test_public_registration_does_not_exist(self):
         response = self.client.post("/api/user/register/", {}, format="json")
         self.assertEqual(response.status_code, 404)
-
-
-class HealthTests(APITestCase):
-    def test_health_is_public(self):
-        response = self.client.get("/api/health/")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"status": "ok"})

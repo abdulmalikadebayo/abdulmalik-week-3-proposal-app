@@ -10,7 +10,7 @@ setup:
 
 .PHONY: db
 db:
-	docker compose up -d --wait db
+	docker compose up -d --wait
 
 .PHONY: run
 run:
@@ -26,6 +26,10 @@ superuser:
 	DJANGO_SUPERUSER_PASSWORD=admin pipenv run python src/manage.py createsuperuser --no-input \
 		--username admin@admin.com \
 		--email admin@admin.com
+
+.PHONY: demo
+demo:
+	pipenv run python src/manage.py seed_demo
 
 .PHONY: migrations
 migrations:
@@ -48,3 +52,7 @@ tidy:
 	pipenv run autoflake --in-place --remove-all-unused-imports -r --exclude migrations ./src
 	pipenv run isort --atomic ./src/
 	pipenv run black ./src/ --exclude=migrations
+
+.PHONY: docker/build
+docker/build:
+	docker build -f ./Dockerfile -t koya-proposals:latest ..

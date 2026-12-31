@@ -1,0 +1,9 @@
+*
+!frontend
+!server
+**/node_modules
+**/dist
+**/.env
+**/__pycache__
+**/staticfiles
+**/.DS_Store

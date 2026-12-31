@@ -42,9 +42,11 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework.authtoken",
     "user",
+    "proposal",
 ]
 
 MIDDLEWARE = [
+    "koya_proposals.middleware.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
@@ -82,7 +84,10 @@ DATABASES = {
         "PASSWORD": os.environ.get("DB_PASSWORD", ""),
         "HOST": os.environ.get("DB_HOST", ""),
         "PORT": os.environ.get("DB_PORT", "5432"),
-        "OPTIONS": {"connect_timeout": 10},
+        "OPTIONS": {
+            "connect_timeout": 10,
+            "sslmode": os.environ.get("DB_SSLMODE") or "prefer",
+        },
     }
 }
 
@@ -96,8 +101,52 @@ REST_FRAMEWORK = {
         "rest_framework.authentication.TokenAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_PARSER_CLASSES": [
+        "koya_proposals.parsers.SafeJSONParser",
+        "rest_framework.parsers.MultiPartParser",
+    ],
+    "DEFAULT_THROTTLE_RATES": {"login": "10/min"},
+    # Trust one proxy (the load balancer) when working out who is calling.
+    "NUM_PROXIES": int(os.environ.get("NUM_PROXIES") or 0),
+    "EXCEPTION_HANDLER": "koya_proposals.exceptions.json_exception_handler",
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
+
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-6")
+
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:5173").rstrip("/")
+
+# Email goes through Resend. Without a key, it goes to Mailpit, the local fake inbox.
+# https://resend.com/docs/send-with-django-smtp
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
+RESEND_SMTP_HOST = "smtp.resend.com"
+RESEND_SMTP_PORT = 587
+RESEND_SMTP_USERNAME = "resend"
+MAILPIT_HOST = os.environ.get("MAILPIT_HOST", "").strip()
+
+if RESEND_API_KEY:
+    SMTP_OPTIONS = {
+        "host": RESEND_SMTP_HOST,
+        "port": RESEND_SMTP_PORT,
+        "username": RESEND_SMTP_USERNAME,
+        "password": RESEND_API_KEY,
+        "use_tls": True,
+    }
+else:
+    SMTP_OPTIONS = {"host": MAILPIT_HOST, "port": 1025}
+
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {**SMTP_OPTIONS, "timeout": 20},
+    }
+}
+EMAIL_CONFIGURED = bool(RESEND_API_KEY or MAILPIT_HOST)
+DEFAULT_FROM_EMAIL = (
+    os.environ.get("DEFAULT_FROM_EMAIL") or "Koya Talent <proposals@localhost>"
+)
+DAILY_EMAIL_LIMIT = int(os.environ.get("DAILY_EMAIL_LIMIT") or 30)
 
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
 
@@ -107,6 +156,13 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# The built React app. WhiteNoise serves its files and `views.frontend` its page.
+FRONTEND_DIST = Path(
+    os.environ.get("FRONTEND_DIST") or SERVER_DIR.parent / "frontend" / "dist"
+)
+if FRONTEND_DIST.exists():
+    WHITENOISE_ROOT = FRONTEND_DIST
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGGING = {
