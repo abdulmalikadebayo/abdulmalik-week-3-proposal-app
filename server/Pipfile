@@ -1,0 +1,24 @@
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[packages]
+django = "*"
+djangorestframework = "*"
+django-dotenv = "*"
+psycopg2-binary = "*"
+django-cors-headers = "*"
+gunicorn = "*"
+whitenoise = "*"
+anthropic = "*"
+fpdf2 = "*"
+pypdf = {extras = ["crypto"], version = "*"}
+
+[dev-packages]
+isort = "*"
+black = "*"
+autoflake = "*"
+
+[requires]
+python_version = "3.15"
