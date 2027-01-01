@@ -4,6 +4,7 @@ from django.db import transaction
 from ..models import Material, Proposal, Section
 from .errors import MaterialError, VersionConflict, WorkflowError
 from .events import log_event
+from .figures import extract_figures, unsupported_figures
 from .materials import MAX_FILES
 
 INTAKE_FIELDS = [
@@ -77,6 +78,14 @@ def create_proposal(owner: User, values: dict) -> Proposal:
     return proposal
 
 
+def _agrees(conflict: dict) -> bool:
+    """The form now has every figure the material has. Otherwise a person decides."""
+    material = conflict["material_value"]
+    return bool(extract_figures(material)) and not unsupported_figures(
+        material, [conflict["form_value"]], []
+    )
+
+
 @transaction.atomic
 def update_intake(proposal_id: int, actor: User, version: int, values: dict):
     proposal = lock_draft(proposal_id)
@@ -90,10 +99,10 @@ def update_intake(proposal_id: int, actor: User, version: int, values: dict):
         return proposal
     for field in changed:
         setattr(proposal, field, values[field])
-    # The form no longer says what Claude compared with the materials.
     for conflict in proposal.conflicts:
         if conflict["field"] in changed:
-            conflict["resolved"] = True
+            conflict["form_value"] = values[conflict["field"]]
+            conflict["resolved"] = _agrees(conflict)
     proposal.version += 1
     proposal.save()
     _copy_fixed_sections(proposal)

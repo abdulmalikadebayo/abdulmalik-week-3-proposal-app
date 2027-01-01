@@ -129,6 +129,25 @@ class BlockerTests(WorkflowTestCase):
         self.edit("scope", body="Ọláyínká’s café – €, £, ₦ “quoted” …\n- 12 branches")
         self.assertEqual(self.post(self.sales, "submit").status_code, 200)
 
+    def test_a_small_price_change_does_not_settle_a_conflict(self):
+        conflict = {
+            "field": "estimated_pricing",
+            "form_value": "$12,000",
+            "material_name": "Notes",
+            "material_value": "$10,000 budget",
+            "resolved": True,
+        }
+        Proposal.objects.update(conflicts=[conflict])
+        self.client.force_authenticate(self.sales)
+        for price, resolved in (("$12,001", False), ("$10,000", True)):
+            response = self.client.patch(
+                f"/api/proposals/{self.proposal.pk}/",
+                {"version": Proposal.objects.get().version, "estimated_pricing": price},
+                format="json",
+            )
+            saved = response.data["conflicts"][0]
+            self.assertEqual((saved["form_value"], saved["resolved"]), (price, resolved))
+
     def test_a_conflict_blocks_until_resolved(self):
         conflict = {
             "field": "estimated_pricing",
