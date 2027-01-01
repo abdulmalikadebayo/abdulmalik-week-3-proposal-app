@@ -43,7 +43,9 @@ def log_failure(
     The technical cause goes to the server log and the event details only.
     """
     reference = new_reference()
-    logger.error(
+    # A file the user can replace is not a fault in the app, so it raises no alert.
+    logger.log(
+        logging.WARNING if kind == "material" else logging.ERROR,
         "%s failed for proposal %s [%s]: %s",
         kind,
         proposal.pk,

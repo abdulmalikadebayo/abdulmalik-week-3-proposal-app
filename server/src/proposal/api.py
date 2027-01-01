@@ -9,10 +9,9 @@ from koya_proposals.parsers import clean_text, get_text
 
 from .models import Proposal
 from .permissions import CanCreateProposal, IsManager, IsOwnerOrReadOnly
-from .serializers import (IntakeSerializer, ProposalListSerializer,
-                          ProposalSerializer)
+from .serializers import IntakeSerializer, ProposalListSerializer, ProposalSerializer
 from .services import delivery, intake, jobs, workflow
-from .services.errors import MaterialError, ServiceError
+from .services.errors import MaterialError, ProposalReplaced, ServiceError
 from .services.events import log_event, log_failure
 from .services.export import export_csv
 from .services.materials import MAX_BYTES, extract_text
@@ -46,6 +45,7 @@ class ListCreateProposalAPIView(ProposalBaseAPIView):
     permission_classes = [IsAuthenticated, CanCreateProposal]
 
     def get(self, request):
+        jobs.settle_stuck_jobs()
         delivery.settle_stuck_sends()
         proposals = Proposal.objects.select_related("owner", "approver")
         if status := request.query_params.get("status"):
@@ -276,6 +276,11 @@ class ClientProposalBaseAPIView(APIView):
     def get_snapshot(token: str) -> dict:
         """One answer for every closed link, so it reveals nothing."""
         proposal = Proposal.objects.filter(client_token=clean_text(token)).first()
+        if proposal and proposal.link_enabled and proposal.is_replaced:
+            raise ProposalReplaced(
+                "This proposal has been replaced by a newer version. Use the link in our "
+                "latest email, or contact Koya Talent."
+            )
         if not proposal or not proposal.is_visible_to_client:
             raise Http404
         return proposal.snapshot

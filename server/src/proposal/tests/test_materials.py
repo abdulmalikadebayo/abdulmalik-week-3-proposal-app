@@ -19,6 +19,10 @@ class ExtractTextTests(SimpleTestCase):
         self.assertEqual(extract_text("A.MD", b"# Notes"), "# Notes")
         self.assertIn("faster order tracking", extract_text("a.pdf", make_pdf(WORDS)))
 
+    def test_a_pdf_with_unreadable_pages_is_refused_and_names_them(self):
+        self.assertRejected("a.pdf", make_pdf(WORDS, "", WORDS, ""), "Pages 2, 4 of")
+        self.assertRejected("a.pdf", make_pdf(WORDS, ""), "Page 2 of")
+
     def test_null_characters_are_removed_because_postgres_refuses_them(self):
         self.assertEqual(extract_text("a.txt", b"a\x00b"), "ab")
 

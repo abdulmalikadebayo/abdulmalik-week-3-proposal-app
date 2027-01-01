@@ -91,7 +91,16 @@ class Proposal(models.Model):
     @property
     def is_visible_to_client(self) -> bool:
         hidden = (self.Status.DRAFT, self.Status.IN_REVIEW)
-        return self.link_enabled and self.status not in hidden
+        return self.link_enabled and self.status not in hidden and not self.is_replaced
+
+    @property
+    def revision_made(self) -> "Proposal | None":
+        return self.proposal_set.first()
+
+    @property
+    def is_replaced(self) -> bool:
+        """The client has been sent a newer version."""
+        return self.proposal_set.filter(status=self.Status.SENT).exists()
 
 
 class Section(models.Model):

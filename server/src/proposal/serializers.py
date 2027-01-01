@@ -99,6 +99,8 @@ class ProposalSerializer(ProposalListSerializer):
             "conflicts",
             "link_enabled",
             "revised_from",
+            "revised_by",
+            "is_replaced",
             "sections",
             "materials",
             "events",
@@ -113,6 +115,7 @@ class ProposalSerializer(ProposalListSerializer):
     sections = SectionSerializer(many=True)
     materials = MaterialSerializer(many=True)
     events = EventSerializer(many=True)
+    revised_by = serializers.IntegerField(source="revision_made.pk", default=None)
     possible_duplicate = serializers.SerializerMethodField()
     is_drafting = serializers.SerializerMethodField()
     blockers = serializers.SerializerMethodField()

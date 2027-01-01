@@ -22,6 +22,10 @@ class WorkflowError(ServiceError):
     status = 409
 
 
+class ProposalReplaced(ServiceError):
+    status = 410
+
+
 class JobRunning(WorkflowError):
     pass
 

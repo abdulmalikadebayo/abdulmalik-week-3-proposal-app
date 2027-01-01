@@ -30,12 +30,13 @@ def make_user(name: str, role: str) -> User:
     return user
 
 
-def make_pdf(text: str, password: str = "") -> bytes:
+def make_pdf(*pages: str, password: str = "") -> bytes:
     pdf = FPDF()
-    pdf.add_page()
     pdf.set_font("helvetica", size=12)
-    if text:
-        pdf.multi_cell(0, 8, text)
+    for text in pages:
+        pdf.add_page()
+        if text:
+            pdf.multi_cell(0, 8, text)
     if password:
         pdf.set_encryption(owner_password="owner-pass", user_password=password)
     return bytes(pdf.output())

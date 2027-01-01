@@ -107,6 +107,9 @@ legend { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; padding: 
 
 .decision { margin-bottom: 1.25rem; padding: 1.25rem 1.5rem; border: 2px solid var(--accent); border-radius: 8px; background: var(--paper); }
 .decision p { margin: 0.4rem 0 0.9rem; }
+.notes { margin-bottom: 1rem; }
+.notes h3 { font-size: 1rem; }
+.notes ul { margin: 0.4rem 0; padding-left: 1.1rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 2rem; align-items: start; }
 .document { background: var(--paper); border: 1px solid var(--line); padding: 0.5rem 2rem; }

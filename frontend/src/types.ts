@@ -74,6 +74,14 @@ export interface Blocker {
   index?: number
 }
 
+export interface Conflict {
+  form_value: string
+  material_name: string
+  material_value: string
+  /** The salesperson chose the form over the material. */
+  kept?: boolean
+}
+
 export interface HistoryEvent {
   id: number
   kind: string
@@ -90,8 +98,11 @@ export interface Proposal extends ProposalSummary, Intake {
   version: number
   revision: number
   questions: string[]
+  conflicts: Conflict[]
   link_enabled: boolean
   revised_from: number | null
+  revised_by: number | null
+  is_replaced: boolean
   sections: Section[]
   materials: { id: number; name: string; characters: number }[]
   events: HistoryEvent[]

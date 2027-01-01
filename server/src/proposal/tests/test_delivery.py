@@ -283,6 +283,22 @@ class ClientPageTests(DeliveryTestCase):
         self.post(self.manager, "link", {"enabled": True})
         self.assertEqual(self.public().status_code, 200)
 
+    def test_sending_a_revision_closes_the_old_link_and_says_so(self):
+        self.send()
+        copy = self.post(self.sales, "revise").data["id"]
+        self.assertEqual(self.public().status_code, 200)
+        Proposal.objects.filter(pk=copy).update(status="sent", approver=self.manager)
+        for suffix in ("", "pdf/"):
+            response = self.public(suffix)
+            self.assertEqual(response.status_code, 410)
+            self.assertIn("newer version", response.data["error"])
+
+        self.client.force_authenticate(self.manager)
+        old = self.client.get(f"/api/proposals/{self.proposal.pk}/").data
+        self.assertEqual((old["revised_by"], old["is_replaced"]), (copy, True))
+        self.assertEqual(old["client_link"], "")
+        self.assertNotIn("link", old["actions"])
+
     def test_an_unknown_link_looks_the_same_as_a_disabled_one(self):
         response = self.client.get("/api/public/proposals/nope/")
         self.assertEqual(response.status_code, 404)

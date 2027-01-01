@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, request } from '../api'
 import { useAuth } from '../auth'
+import { DecisionNotes } from '../components/DecisionNotes'
 import { Dialog } from '../components/Dialog'
 import { Materials } from '../components/Materials'
 import { Notice } from '../components/Notice'
@@ -140,6 +141,16 @@ export function ProposalDetail() {
           </p>
         </Notice>
       )}
+      {proposal.revised_by && (
+        <Notice tone="info">
+          <p>
+            {proposal.is_replaced
+              ? 'A newer version was sent, so the client can no longer open this one. '
+              : 'A revision has been started. The client sees this version until it is sent. '}
+            <Link to={`/proposals/${proposal.revised_by}`}>Open the revision</Link>
+          </p>
+        </Notice>
+      )}
       {isSending && (
         <Notice tone="info">
           <p>Sending now. This page updates by itself.</p>
@@ -158,6 +169,7 @@ export function ProposalDetail() {
             {proposal.salesperson_name} asked for approval. Read the proposal below. It cannot go to
             the client until you approve it.
           </p>
+          <DecisionNotes proposal={proposal} />
           <div className="row">
             <button
               className="button primary"

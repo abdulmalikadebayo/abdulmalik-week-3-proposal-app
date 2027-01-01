@@ -14,8 +14,13 @@ from .drafting import DRAFTED_KEYS, PLACEHOLDER, PROMPT_FIELDS
 from .errors import ServiceError, VersionConflict, WorkflowError
 from .events import log_event
 from .figures import unsupported_figures
-from .intake import (FIXED_SECTIONS, INTAKE_FIELDS, SECTION_NOTES, lock_draft,
-                     lock_proposal)
+from .intake import (
+    FIXED_SECTIONS,
+    INTAKE_FIELDS,
+    SECTION_NOTES,
+    lock_draft,
+    lock_proposal,
+)
 from .jobs import is_job_running
 from .pdf import unsupported_characters
 from .sections import replace_body
@@ -132,8 +137,10 @@ def allowed_actions(proposal: Proposal, user: User) -> list[str]:
         and proposal.link_enabled
         and status in (Status.APPROVED, Status.SEND_FAILED),
         "resolve_send": owns and status == Status.SEND_UNCONFIRMED,
-        "revise": owns and status == Status.SENT,
-        "link": manages and status not in (Status.DRAFT, Status.IN_REVIEW),
+        "revise": owns and status == Status.SENT and not proposal.revision_made,
+        "link": manages
+        and status not in (Status.DRAFT, Status.IN_REVIEW)
+        and not proposal.is_replaced,
         "test_failure": manages and status != Status.SENT,
     }
     return [action for action, allowed in rules.items() if allowed]
@@ -224,7 +231,7 @@ def resolve_conflict(proposal_id: int, actor: User, index: int) -> None:
     if index >= len(proposal.conflicts):
         raise Http404("That conflict does not exist.")
     conflict = proposal.conflicts[index]
-    conflict["resolved"] = True
+    conflict["resolved"] = conflict["kept"] = True
     proposal.save(update_fields=["conflicts", "updated_at"])
     log_event(
         proposal,
@@ -323,9 +330,13 @@ def create_revision(proposal_id: int, actor: User) -> Proposal:
     original = lock_proposal(proposal_id)
     if original.status != Status.SENT:
         raise WorkflowError("Only a sent proposal can be revised.")
+    if existing := original.revision_made:
+        raise WorkflowError(f"Proposal #{existing.pk} already revises this one.")
     copy = Proposal.objects.create(
         owner=actor,
         revised_from=original,
+        questions=original.questions,
+        conflicts=original.conflicts,
         **{field: getattr(original, field) for field in INTAKE_FIELDS},
     )
     Section.objects.bulk_create(

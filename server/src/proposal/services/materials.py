@@ -16,7 +16,7 @@ def _pdf_text(content: bytes) -> str:
         reader = PdfReader(io.BytesIO(content))
         # An empty password opens files that only restrict printing or copying.
         locked = reader.is_encrypted and not reader.decrypt("")
-        text = "" if locked else "\n".join(p.extract_text() for p in reader.pages)
+        pages = [] if locked else [page.extract_text() for page in reader.pages]
     except Exception as error:  # pypdf raises many types on malformed files
         raise MaterialError(
             "This PDF is damaged and cannot be read. Export it again and retry."
@@ -25,10 +25,17 @@ def _pdf_text(content: bytes) -> str:
         raise MaterialError(
             "This PDF needs a password. Upload a copy without one, or paste the text."
         )
+    text = "\n".join(pages)
     if len(text.split()) < MIN_PDF_WORDS:
         raise MaterialError(
             "This PDF has almost no readable text, so it is probably a scan. "
             "Paste the text instead."
+        )
+    if blank := [str(n) for n, page in enumerate(pages, start=1) if not page.strip()]:
+        raise MaterialError(
+            f"{'Pages' if len(blank) > 1 else 'Page'} {', '.join(blank)} of this PDF "
+            "cannot be read, so Claude would miss them. Remove them, or paste the text "
+            "instead."
         )
     return text
 

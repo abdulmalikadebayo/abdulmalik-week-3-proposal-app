@@ -70,7 +70,8 @@ talk to Vercel, which forwards `/api/` to ECS.
 | `ANTHROPIC_API_KEY` | The Claude key |
 | `RESEND_API_KEY` | The Resend key |
 | `DEFAULT_FROM_EMAIL` | The sender, on a domain verified in Resend |
-| `DAILY_EMAIL_LIMIT` | Most emails the app sends in a day, 30 if not set |
+| `DAILY_EMAIL_LIMIT` | Most proposal and approval emails in a day, 30 if not set |
+| `ALERT_EMAIL` | Who is emailed when a step fails. Nobody if not set |
 
 Database changes run when the container starts. To create the demo accounts, run the image
 once with `RUN_TASK=seed_demo` and the `DEMO_*` settings.

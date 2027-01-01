@@ -209,11 +209,19 @@ MAILERS = {
 EMAIL_CONFIGURED = bool(RESEND_API_KEY)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Koya Talent <onboarding@resend.dev>")
 DAILY_EMAIL_LIMIT = int(env("DAILY_EMAIL_LIMIT", "30"))
+# Who is told when a step fails. Blank means nobody.
+ALERT_EMAIL = env("ALERT_EMAIL")
 
 # Logging
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
+        "alert": {"class": "koya_proposals.alerts.AlertHandler"},
+    },
     "root": {"handlers": ["console"], "level": "INFO"},
+    "loggers": {
+        name: {"handlers": ["alert"]} for name in ("proposal", "koya_proposals", "user")
+    },
 }

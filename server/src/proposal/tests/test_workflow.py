@@ -136,6 +136,7 @@ class BlockerTests(WorkflowTestCase):
             "material_name": "Notes",
             "material_value": "$10,000 budget",
             "resolved": True,
+            "kept": True,
         }
         Proposal.objects.update(conflicts=[conflict])
         self.client.force_authenticate(self.sales)
@@ -146,7 +147,10 @@ class BlockerTests(WorkflowTestCase):
                 format="json",
             )
             saved = response.data["conflicts"][0]
-            self.assertEqual((saved["form_value"], saved["resolved"]), (price, resolved))
+            self.assertEqual(
+                (saved["form_value"], saved["resolved"]), (price, resolved)
+            )
+            self.assertFalse(saved["kept"])
 
     def test_a_conflict_blocks_until_resolved(self):
         conflict = {
@@ -160,7 +164,9 @@ class BlockerTests(WorkflowTestCase):
         self.assertIn("₦4m", self.assertBlocked("conflict")[0]["message"])
         self.assertEqual(self.post(self.sales, "conflicts/5/resolve").status_code, 404)
         self.post(self.sales, "conflicts/0/resolve")
-        self.assertEqual(self.post(self.sales, "submit").status_code, 200)
+        response = self.post(self.sales, "submit")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data["conflicts"][0]["kept"])
 
     def test_a_running_job_blocks(self):
         Proposal.objects.update(job_id="x", job_started_at=timezone.now())
@@ -316,3 +322,21 @@ class RevisionTests(WorkflowTestCase):
         )
         self.assertIsNone(response.data["possible_duplicate"])
         self.assertEqual((original.status, original.snapshot), ("sent", intake_before))
+
+    def test_a_sent_proposal_has_one_revision_at_a_time(self):
+        original = make_approved(self.sales, self.manager)
+        Proposal.objects.filter(pk=original.pk).update(status="sent")
+        copy = self.post(self.sales, "revise", proposal=original).data["id"]
+        response = self.post(self.sales, "revise", proposal=original)
+        self.assertEqual(response.status_code, 409)
+        self.assertIn(f"#{copy}", response.data["error"])
+
+    def test_a_revision_keeps_what_the_manager_needs_to_know(self):
+        original = make_approved(self.sales, self.manager)
+        kept = {"field": "estimated_pricing", "resolved": True, "kept": True}
+        Proposal.objects.filter(pk=original.pk).update(
+            status="sent", conflicts=[kept], questions=["Who signs?"]
+        )
+        response = self.post(self.sales, "revise", proposal=original)
+        self.assertEqual(response.data["conflicts"], [kept])
+        self.assertEqual(response.data["questions"], ["Who signs?"])

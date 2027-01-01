@@ -103,6 +103,7 @@ def update_intake(proposal_id: int, actor: User, version: int, values: dict):
         if conflict["field"] in changed:
             conflict["form_value"] = values[conflict["field"]]
             conflict["resolved"] = _agrees(conflict)
+            conflict["kept"] = False
     proposal.version += 1
     proposal.save()
     _copy_fixed_sections(proposal)
