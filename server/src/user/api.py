@@ -32,6 +32,16 @@ class LoginAPIView(APIView):
                 status=400,
             )
 
+        role = get_text(request, "role")
+        if role and role != profile.role:
+            label = profile.get_role_display()
+            return Response(
+                data=dict(
+                    error=f"This is a {label} account. Choose {label} to sign in."
+                ),
+                status=400,
+            )
+
         token, _ = Token.objects.get_or_create(user=user)
 
         return Response(

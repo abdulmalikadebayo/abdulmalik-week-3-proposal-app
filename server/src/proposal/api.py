@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 from koya_proposals.parsers import clean_text, get_text
 
 from .models import Proposal
-from .permissions import IsManager, IsOwnerOrReadOnly
+from .permissions import CanCreateProposal, IsManager, IsOwnerOrReadOnly
 from .serializers import IntakeSerializer, ProposalListSerializer, ProposalSerializer
 from .services import delivery, intake, jobs, workflow
 from .services.errors import MaterialError, ServiceError
@@ -42,6 +42,8 @@ class ProposalBaseAPIView(APIView):
 
 
 class ListCreateProposalAPIView(ProposalBaseAPIView):
+    permission_classes = [IsAuthenticated, CanCreateProposal]
+
     def get(self, request):
         delivery.settle_stuck_sends()
         proposals = Proposal.objects.select_related("owner", "approver")

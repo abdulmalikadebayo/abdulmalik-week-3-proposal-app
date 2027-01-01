@@ -20,6 +20,8 @@ class LoginLimitTests(TestCase):
             self.client.post("/api/user/login/", data).status_code for _ in range(11)
         ]
         self.assertEqual(codes, [400] * 10 + [429])
+        error = self.client.post("/api/user/login/", data).json()["error"]
+        self.assertRegex(error, r"^Too many attempts\. Try again in \d+ seconds?\.$")
 
     def test_changing_the_forwarded_address_does_not_reset_the_limit(self):
         data = {"username": "a@example.com", "password": "guess"}

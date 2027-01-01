@@ -17,6 +17,13 @@ class IsManager(BasePermission):
         return is_manager(request.user)
 
 
+class CanCreateProposal(BasePermission):
+    message = "Only a salesperson can create proposals."
+
+    def has_permission(self, request, view):
+        return request.method in SAFE_METHODS or not is_manager(request.user)
+
+
 class IsOwnerOrReadOnly(BasePermission):
     message = "Only the proposal's owner can do this."
 

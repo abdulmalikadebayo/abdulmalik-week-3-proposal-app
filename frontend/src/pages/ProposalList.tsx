@@ -7,19 +7,35 @@ import { Status } from '../components/Status'
 import { dateTime } from '../format'
 import type { ProposalSummary, Status as StatusName } from '../types'
 
-const FILTERS: { label: string; statuses: StatusName[] }[] = [
-  { label: 'All', statuses: [] },
-  { label: 'Draft', statuses: ['draft'] },
-  { label: 'In review', statuses: ['in_review'] },
+interface Filter {
+  label: string
+  statuses: StatusName[]
+}
+
+const ALL: Filter = { label: 'All', statuses: [] }
+const DRAFT: Filter = { label: 'Draft', statuses: ['draft'] }
+const DECIDED: Filter[] = [
   { label: 'Approved', statuses: ['approved', 'sending'] },
   { label: 'Sent', statuses: ['sent'] },
   { label: 'Send problems', statuses: ['send_failed', 'send_unconfirmed'] },
 ]
+// Each role starts on the first filter, which is the work that role has to do.
+const FILTERS = {
+  sales: [ALL, DRAFT, { label: 'In review', statuses: ['in_review'] } as Filter, ...DECIDED],
+  manager: [
+    { label: 'Waiting for you', statuses: ['in_review'] } as Filter,
+    ALL,
+    DRAFT,
+    ...DECIDED,
+  ],
+}
 
 export function ProposalList() {
   const { profile } = useAuth()
   const [proposals, setProposals] = useState<ProposalSummary[] | null>(null)
-  const [filter, setFilter] = useState(profile?.role === 'manager' ? 2 : 0)
+  const isManager = profile?.role === 'manager'
+  const filters = FILTERS[isManager ? 'manager' : 'sales']
+  const [filter, setFilter] = useState(0)
   const [error, setError] = useState<unknown>(null)
 
   useEffect(() => {
@@ -27,7 +43,7 @@ export function ProposalList() {
   }, [])
 
   const matching = (index: number) => {
-    const { statuses } = FILTERS[index]
+    const { statuses } = filters[index]
     return (proposals ?? []).filter((p) => !statuses.length || statuses.includes(p.status))
   }
   const shown = matching(filter)
@@ -35,7 +51,7 @@ export function ProposalList() {
   return (
     <main className="page">
       <div className="split page-title">
-        <h1>Proposals</h1>
+        <h1>{isManager ? 'Approvals' : 'Proposals'}</h1>
         <div className="row">
           <button
             className="button"
@@ -43,14 +59,16 @@ export function ProposalList() {
           >
             Export CSV
           </button>
-          <Link className="button primary" to="/proposals/new">
-            New proposal
-          </Link>
+          {!isManager && (
+            <Link className="button primary" to="/proposals/new">
+              New proposal
+            </Link>
+          )}
         </div>
       </div>
       {error != null && <Notice error={error} />}
       <div className="filters" role="group" aria-label="Filter by status">
-        {FILTERS.map(({ label }, index) => (
+        {filters.map(({ label }, index) => (
           <button
             key={label}
             className="filter"
@@ -64,7 +82,11 @@ export function ProposalList() {
       {!proposals && !error && <p className="muted">Loading…</p>}
       {proposals && shown.length === 0 && (
         <p className="empty">
-          {proposals.length ? 'No proposals here.' : 'No proposals yet. Create the first one.'}
+          {isManager && filter === 0
+            ? 'Nothing is waiting for your approval.'
+            : proposals.length || isManager
+              ? 'No proposals here.'
+              : 'No proposals yet. Create the first one.'}
         </p>
       )}
       {shown.length > 0 && (

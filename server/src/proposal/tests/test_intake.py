@@ -26,6 +26,15 @@ class IntakeTests(APITestCase):
         self.assertEqual(self.client.get("/api/proposals/").status_code, 401)
         self.assertEqual(self.create().status_code, 401)
 
+    def test_a_manager_cannot_create_a_proposal(self):
+        self.client.force_authenticate(self.manager)
+        response = self.create()
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            response.data, {"error": "Only a salesperson can create proposals."}
+        )
+        self.assertEqual(self.client.get("/api/proposals/").status_code, 200)
+
     def test_create_copies_timeline_and_pricing_word_for_word(self):
         response = self.create()
         self.assertEqual(response.status_code, 201)

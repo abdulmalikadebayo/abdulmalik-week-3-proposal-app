@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
-import { request } from '../api'
+import { download, request } from '../api'
 import { Body } from '../components/Body'
+import { Notice } from '../components/Notice'
 import { longDate } from '../format'
 import type { ClientProposal as Data } from '../types'
 
@@ -9,6 +10,7 @@ export function ClientProposal() {
   const { token } = useParams()
   const [proposal, setProposal] = useState<Data | null>(null)
   const [error, setError] = useState<Error | null>(null)
+  const [pdfError, setPdfError] = useState<unknown>(null)
 
   useEffect(() => {
     request<Data>(`/public/proposals/${token}/`)
@@ -39,9 +41,16 @@ export function ClientProposal() {
         <br />
         {longDate(proposal.date_of_call)}
       </p>
-      <a className="button" href={`/api/public/proposals/${token}/pdf/`}>
-        Open as PDF
-      </a>
+      {pdfError != null && <Notice error={pdfError} />}
+      <button
+        className="button"
+        onClick={() => {
+          setPdfError(null)
+          download(`/public/proposals/${token}/pdf/`, 'Proposal.pdf').catch(setPdfError)
+        }}
+      >
+        Download PDF
+      </button>
       {proposal.sections.map((section) => (
         <section key={section.key}>
           <h2>{section.title}</h2>

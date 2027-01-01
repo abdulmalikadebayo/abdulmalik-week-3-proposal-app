@@ -1,6 +1,6 @@
 import logging
 
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import Throttled, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
@@ -33,6 +33,10 @@ def json_exception_handler(error, context) -> Response:
         response.data = dict(
             error="Please check the highlighted fields.", fields=response.data
         )
+    elif isinstance(error, Throttled):
+        seconds = max(1, int(error.wait or 60))
+        unit = "second" if seconds == 1 else "seconds"
+        response.data = dict(error=f"Too many attempts. Try again in {seconds} {unit}.")
     else:
         detail = getattr(error, "detail", None) or "Not found."
         response.data = dict(error=str(detail))

@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { getToken, onSignedOut, request, setToken } from './api'
 import { Notice } from './components/Notice'
-import type { Profile } from './types'
+import type { Profile, Role } from './types'
 
 interface Auth {
   profile: Profile | null
-  signIn: (username: string, password: string) => Promise<void>
+  hasEnded: boolean
+  signIn: (username: string, password: string, role: Role) => Promise<void>
   signOut: () => void
 }
 
@@ -19,10 +20,18 @@ export function useAuth() {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [hasEnded, setHasEnded] = useState(false)
   const [loading, setLoading] = useState(Boolean(getToken()))
   const [error, setError] = useState<unknown>(null)
 
-  useEffect(() => onSignedOut(() => setProfile(null)), [])
+  useEffect(
+    () =>
+      onSignedOut(() => {
+        setProfile(null)
+        setHasEnded(true)
+      }),
+    [],
+  )
   useEffect(() => {
     if (!getToken()) return
     request<Profile>('/user/profile/')
@@ -32,12 +41,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false))
   }, [])
 
-  async function signIn(username: string, password: string) {
+  async function signIn(username: string, password: string, role: Role) {
     const answer = await request<{ profile: Profile; token: string }>('/user/login/', {
-      body: { username, password },
+      body: { username, password, role },
     })
     setToken(answer.token)
     setProfile(answer.profile)
+    setHasEnded(false)
   }
 
   function signOut() {
@@ -56,5 +66,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       </main>
     )
   }
-  return <AuthContext value={{ profile, signIn, signOut }}>{children}</AuthContext>
+  return <AuthContext value={{ profile, hasEnded, signIn, signOut }}>{children}</AuthContext>
 }

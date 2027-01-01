@@ -47,3 +47,8 @@ test('signs out when the token is no longer valid', async () => {
   expect(signedOut).toHaveBeenCalledOnce()
   expect(getToken()).toBeNull()
 })
+
+test('explains a file the host refuses for its size', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('Too large', { status: 413 })))
+  await expect(request('/x/')).rejects.toThrow('This file is larger than 4 MB.')
+})

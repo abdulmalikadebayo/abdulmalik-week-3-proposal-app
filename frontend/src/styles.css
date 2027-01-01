@@ -37,7 +37,11 @@ a { color: var(--accent); }
 .plain li + li { margin-top: 0.6rem; }
 .brand { font-weight: 700; color: var(--accent); text-decoration: none; }
 
-.topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.8rem 1.5rem; background: var(--paper); border-bottom: 1px solid var(--line); }
+/* Green for sales and blue for managers, on the login page and everywhere after it. */
+.manager { --accent: #1f3f7a; --accent-dark: #152c57; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.8rem 1.5rem; background: var(--accent); color: #fff; }
+.topbar .brand, .topbar .link { color: #fff; }
+.role-label { padding: 0.1rem 0.6rem; border-radius: 4px; background: #fff; color: var(--accent); font-size: 0.875rem; font-weight: 700; }
 .page { max-width: 1160px; margin: 0 auto; padding: 1.5rem 1.5rem 4rem; }
 .page.narrow { max-width: 720px; }
 .page-title { margin-bottom: 1rem; flex-wrap: wrap; }
@@ -65,7 +69,13 @@ legend { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; padding: 
 .problem { color: var(--red); }
 
 .login { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; }
-.login form { width: 100%; max-width: 400px; }
+.login form { width: 100%; max-width: 440px; }
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
+.roles legend { font-size: 1rem; font-weight: 500; margin-bottom: 0.5rem; }
+.login .role { display: flex; gap: 0.6rem; margin: 0; padding: 0.75rem; border: 2px solid var(--line); border-radius: 8px; background: var(--paper); cursor: pointer; }
+.role input { flex: none; width: 1.1rem; height: 1.1rem; margin: 0.2rem 0 0; accent-color: var(--accent); }
+.login .role:has(:checked) { border-color: var(--accent); }
+.role:has(:checked) strong { color: var(--accent); }
 .login label { display: block; margin: 1rem 0 0.25rem; }
 .login .button { width: 100%; justify-content: center; margin-top: 1.5rem; }
 
@@ -74,13 +84,14 @@ legend { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; padding: 
 .notice.error { background: var(--red-ground); color: var(--red); }
 .notice.warning { background: var(--amber-ground); color: var(--amber); }
 .notice.info { background: var(--blue-ground); color: var(--blue); }
+.notice ul { margin: 0; padding-left: 1.25rem; }
 .notice .row { margin-top: 0.6rem; }
 .notice .body { color: var(--ink); }
 .reference { font-size: 0.875rem; font-family: ui-monospace, monospace; }
 
 .status { flex: none; padding: 0.15rem 0.6rem; border-radius: 4px; background: #e6eaed; font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
 .status.in_review, .status.sending { background: var(--blue-ground); color: var(--blue); }
-.status.approved, .status.sent { background: #dff1ec; color: var(--accent-dark); }
+.status.approved, .status.sent { background: #dff1ec; color: #0a453d; }
 .status.send_failed { background: var(--red-ground); color: var(--red); }
 .status.send_unconfirmed { background: var(--amber-ground); color: var(--amber); }
 
@@ -94,6 +105,8 @@ legend { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.75rem; padding: 
 .log td { padding: 0.75rem 1rem; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
 .log a { font-weight: 600; }
 
+.decision { margin-bottom: 1.25rem; padding: 1.25rem 1.5rem; border: 2px solid var(--accent); border-radius: 8px; background: var(--paper); }
+.decision p { margin: 0.4rem 0 0.9rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 2rem; align-items: start; }
 .document { background: var(--paper); border: 1px solid var(--line); padding: 0.5rem 2rem; }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, request } from '../api'
+import { useAuth } from '../auth'
 import { Dialog } from '../components/Dialog'
 import { Materials } from '../components/Materials'
 import { Notice } from '../components/Notice'
@@ -15,6 +16,7 @@ const FROM_FORM = ['timeline', 'pricing']
 export function ProposalDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const isManager = useAuth().profile?.role === 'manager'
   const path = `/proposals/${id}`
   const [proposal, setProposal] = useState<Proposal | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -105,7 +107,7 @@ export function ProposalDetail() {
 
   return (
     <main className="page">
-      <Link to="/">All proposals</Link>
+      <Link to="/">{isManager ? 'All approvals' : 'All proposals'}</Link>
       <div className="split page-title">
         <div>
           <h1 className="wrap">{proposal.company_name}</h1>
@@ -142,6 +144,35 @@ export function ProposalDetail() {
         </Notice>
       )}
 
+      {can('decide') && (
+        <section className="decision">
+          <h2>Your decision</h2>
+          <p>
+            {proposal.salesperson_name} asked for approval. Read the proposal below. It cannot go to
+            the client until you approve it.
+          </p>
+          <div className="row">
+            <button
+              className="button primary"
+              disabled={busy}
+              onClick={() =>
+                act('decision', { decision: 'approve', revision: proposal.revision })
+              }
+            >
+              Approve
+            </button>
+            <button className="button" disabled={busy} onClick={() => setDialog('return')}>
+              Return with comments
+            </button>
+          </div>
+        </section>
+      )}
+      {isManager && proposal.status === 'draft' && !canEdit && (
+        <Notice tone="info">
+          <p>The salesperson is still working on this. You can decide once it is submitted.</p>
+        </Notice>
+      )}
+
       <div className="actions">
         {canEdit && (
           <>
@@ -165,22 +196,6 @@ export function ProposalDetail() {
           >
             Submit for approval
           </button>
-        )}
-        {can('decide') && (
-          <>
-            <button
-              className="button primary"
-              disabled={busy}
-              onClick={() =>
-                act('decision', { decision: 'approve', revision: proposal.revision })
-              }
-            >
-              Approve
-            </button>
-            <button className="button" disabled={busy} onClick={() => setDialog('return')}>
-              Return with comments
-            </button>
-          </>
         )}
         {can('send') && (
           <button className="button primary" disabled={busy} onClick={() => setDialog('send')}>
@@ -330,7 +345,7 @@ export function ProposalDetail() {
           </section>
           {can('test_failure') && (
             <details className="rail-block">
-              <summary>Test failure handling</summary>
+              <summary>Demo tool: test failure handling</summary>
               <p className="muted small">
                 Makes the next step fail once, to check that failures are visible. It never skips
                 approval.

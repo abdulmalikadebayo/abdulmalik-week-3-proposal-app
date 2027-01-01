@@ -53,9 +53,14 @@ async function send(path: string, { method, body }: Options): Promise<Response> 
     setToken(null)
     window.dispatchEvent(new Event(SIGNED_OUT))
   }
+  // The host refuses a very large file before it reaches the app.
+  const fallback =
+    response.status === 413
+      ? 'This file is larger than 4 MB.'
+      : `The server had a problem (${response.status}). Try again soon.`
   throw new ApiError(
     response.status,
-    data.error ?? `The server had a problem (${response.status}). Try again soon.`,
+    data.error ?? fallback,
     data.reference,
     data,
   )

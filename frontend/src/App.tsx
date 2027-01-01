@@ -11,22 +11,21 @@ function StaffLayout() {
   // The address is kept, so a manager's email link opens after signing in.
   if (!profile) return <Login />
   return (
-    <>
+    <div className={`staff ${profile.role}`}>
       <header className="topbar">
         <Link className="brand" to="/">
           Koya Proposals
         </Link>
         <span className="row">
-          <span className="muted small who">
-            {profile.user.email} ({profile.role === 'manager' ? 'Manager' : 'Sales'})
-          </span>
+          <span className="small who">{profile.user.email}</span>
+          <span className="role-label">{profile.role === 'manager' ? 'Manager' : 'Sales'}</span>
           <button className="link" onClick={signOut}>
             Sign out
           </button>
         </span>
       </header>
       <Outlet />
-    </>
+    </div>
   )
 }
 

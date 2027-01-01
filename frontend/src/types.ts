@@ -19,9 +19,11 @@ export type Action =
   | 'link'
   | 'test_failure'
 
+export type Role = 'sales' | 'manager'
+
 export interface Profile {
   id: number
-  role: 'sales' | 'manager'
+  role: Role
   user: { id: number; username: string; email: string; first_name: string; last_name: string }
 }
 

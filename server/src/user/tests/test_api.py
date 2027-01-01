@@ -15,10 +15,10 @@ class LoginTests(APITestCase):
         )
         Profile.objects.create(user=self.user, role=Profile.Role.SALES)
 
-    def login(self, username, password):
+    def login(self, username, password, **extra):
         return self.client.post(
             "/api/user/login/",
-            {"username": username, "password": password},
+            {"username": username, "password": password, **extra},
             format="json",
         )
 
@@ -48,6 +48,22 @@ class LoginTests(APITestCase):
         response = self.login("bare@demo.com", "a-good-pass-1")
         self.assertEqual(response.status_code, 400)
         self.assertIn("role", response.data["error"])
+
+    def test_choosing_the_matching_role_signs_in(self):
+        response = self.login("sales@demo.com", "a-good-pass-1", role="sales")
+        self.assertEqual(response.status_code, 200)
+
+    def test_choosing_the_other_role_names_the_right_one(self):
+        response = self.login("sales@demo.com", "a-good-pass-1", role="manager")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.data,
+            {"error": "This is a Sales account. Choose Sales to sign in."},
+        )
+
+    def test_a_wrong_password_does_not_reveal_the_role(self):
+        response = self.login("sales@demo.com", "nope", role="manager")
+        self.assertEqual(response.data, {"error": "Invalid username or password"})
 
     def test_profile_needs_a_token(self):
         self.assertEqual(self.client.get("/api/user/profile/").status_code, 401)

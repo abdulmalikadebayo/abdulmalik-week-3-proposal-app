@@ -123,6 +123,17 @@ export function ProposalForm() {
     | Record<string, string[]>
     | undefined
 
+  if (profile?.role === 'manager') {
+    return (
+      <main className="page narrow">
+        <Link to="/">All approvals</Link>
+        <Notice tone="warning">
+          <p>Only a salesperson can create or edit proposals.</p>
+        </Notice>
+      </main>
+    )
+  }
+
   return (
     <main className="page narrow">
       <Link to={id ? `/proposals/${id}` : '/'}>Back</Link>
