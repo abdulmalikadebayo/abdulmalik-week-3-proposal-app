@@ -34,7 +34,9 @@ class FakeMailer:
         raise smtplib.SMTPServerDisconnected("closing twice must not matter")
 
 
-@override_settings(EMAIL_CONFIGURED=True, PUBLIC_URL="https://app.example")
+@override_settings(
+    EMAIL_CONFIGURED=True, ALERT_EMAIL="", PUBLIC_URL="https://app.example"
+)
 class DeliveryTestCase(WorkflowTestCase):
     def setUp(self):
         super().setUp()
