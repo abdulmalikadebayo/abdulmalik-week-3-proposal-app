@@ -109,7 +109,8 @@ export function ProposalDetail() {
   const canEdit = can('edit')
   const isDrafted = proposal.sections.some((s) => s.body && !FROM_FORM.includes(s.key))
   const general = proposal.blockers.filter((b) => !b.section && b.code !== 'job_running')
-  const latest = proposal.events[0]
+  // A refused file is explained beside the upload, and there is nothing left to fix.
+  const latest = proposal.events.find((event) => event.kind !== 'material_failed')
   const isShown = error instanceof ApiError && error.reference === latest?.reference
   const locked = busy || isDrafting
 
