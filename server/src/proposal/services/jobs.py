@@ -18,11 +18,12 @@ from ..models import Proposal, Section
 from . import drafting
 from .errors import DraftingError, JobRunning, ServiceError
 from .events import log_event, log_failure
-from .intake import lock_draft, lock_proposal
+from .intake import UNCHECKED, lock_draft, lock_proposal
 from .sections import replace_body
 from .testing import take_test_failure
 
 logger = logging.getLogger(__name__)
+CHECK = "check"  # Given in place of a section key.
 STUCK_AFTER = timedelta(minutes=6)
 
 
@@ -48,7 +49,7 @@ def launch(job, *args) -> None:
 
 @transaction.atomic
 def start_job(proposal_id: int, actor: User, key: str = "", instruction: str = ""):
-    if key and key not in drafting.DRAFTED_KEYS:
+    if key and key not in [*drafting.DRAFTED_KEYS, CHECK]:
         raise ServiceError("This section comes straight from the form. Edit it there.")
     lock_draft(proposal_id)
     job_id = uuid.uuid4().hex
@@ -72,7 +73,9 @@ def run_job(proposal_id: int, job_id: str, actor_id: int, key: str, instruction:
     try:
         if take_test_failure(proposal_id, "generation"):
             raise DraftingError("Test failure: the drafting step was made to fail.")
-        if key:
+        if key == CHECK:
+            output, usage = drafting.review_intake(proposal)
+        elif key:
             output, usage = drafting.draft_section(proposal, key, instruction)
         else:
             output, usage = drafting.draft_proposal(proposal)
@@ -112,6 +115,22 @@ def _owns_job(proposal: Proposal, job_id: str) -> bool:
     )
 
 
+def _save_review(before: Proposal, proposal: Proposal, output, is_check: bool) -> None:
+    proposal.questions = [q.strip() for q in output.questions if q.strip()]
+    found = [{**c.model_dump(), "resolved": False} for c in output.conflicts]
+    kept = []
+    if is_check:
+        # The salesperson already settled these, and neither side has changed.
+        kept = [c for c in proposal.conflicts if c.get("kept") and "material_name" in c]
+        settled = {(c["field"], c["material_name"]) for c in kept}
+        found = [c for c in found if (c["field"], c["material_name"]) not in settled]
+    concerns = [{**c.model_dump(), "resolved": False} for c in output.concerns]
+    proposal.conflicts = kept + found + concerns
+    if proposal.version != before.version:
+        # The form or materials changed while Claude was reading the old ones.
+        proposal.conflicts.append(UNCHECKED)
+
+
 @transaction.atomic
 def _save_result(before: Proposal, job_id, actor, key, output, usage) -> None:
     proposal = lock_proposal(before.pk)
@@ -119,9 +138,12 @@ def _save_result(before: Proposal, job_id, actor, key, output, usage) -> None:
         logger.warning("Ignored a late result for proposal %s", proposal.pk)
         return
 
-    outputs = (
-        {key: output} if key else {k: getattr(output, k) for k in drafting.DRAFTED_KEYS}
-    )
+    if key == CHECK:
+        outputs = {}
+    elif key:
+        outputs = {key: output}
+    else:
+        outputs = {k: getattr(output, k) for k in drafting.DRAFTED_KEYS}
     for section in proposal.sections.filter(key__in=outputs):
         replace_body(
             section,
@@ -130,15 +152,13 @@ def _save_result(before: Proposal, job_id, actor, key, output, usage) -> None:
             confirmed_figures=[],
             is_stale=proposal.version != before.version,
         )
-    if not key:
-        proposal.questions = [q.strip() for q in output.questions if q.strip()]
-        proposal.conflicts = [
-            {**conflict.model_dump(), "resolved": False}
-            for conflict in output.conflicts
-        ]
+    if key in ("", CHECK):
+        _save_review(before, proposal, output, is_check=key == CHECK)
     proposal.job_id, proposal.job_started_at = "", None
     proposal.save()
-    if key:
+    if key == CHECK:
+        log_event(proposal, actor, "checked", "Claude checked the form again", **usage)
+    elif key:
         log_event(
             proposal,
             actor,

@@ -11,7 +11,7 @@ from .models import Proposal
 from .permissions import CanCreateProposal, IsManager, IsOwnerOrReadOnly
 from .serializers import IntakeSerializer, ProposalListSerializer, ProposalSerializer
 from .services import delivery, intake, jobs, workflow
-from .services.errors import MaterialError, ProposalReplaced, ServiceError
+from .services.errors import JobRunning, MaterialError, ProposalReplaced, ServiceError
 from .services.events import log_event, log_failure
 from .services.export import export_csv
 from .services.materials import MAX_BYTES, extract_text
@@ -67,9 +67,15 @@ class RetrieveUpdateProposalAPIView(ProposalBaseAPIView):
         proposal = self.get_proposal(pk)
         serializer = IntakeSerializer(proposal, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        intake.update_intake(
+        proposal = intake.update_intake(
             pk, request.user, request.data.get("version"), serializer.validated_data
         )
+        if intake.needs_check(proposal):
+            try:
+                jobs.start_job(pk, request.user, jobs.CHECK)
+            except JobRunning:
+                # The edit is saved, and stays blocked until it is checked.
+                pass
         return self.respond(pk)
 
 
@@ -110,6 +116,13 @@ class GenerateProposalAPIView(ProposalBaseAPIView):
     def post(self, request, pk):
         self.get_proposal(pk)
         jobs.start_job(pk, request.user)
+        return self.respond(pk, status=202)
+
+
+class CheckProposalAPIView(ProposalBaseAPIView):
+    def post(self, request, pk):
+        self.get_proposal(pk)
+        jobs.start_job(pk, request.user, jobs.CHECK)
         return self.respond(pk, status=202)
 
 

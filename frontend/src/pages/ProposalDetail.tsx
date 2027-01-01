@@ -159,7 +159,7 @@ export function ProposalDetail() {
       )}
       {isDrafting && (
         <Notice tone="info">
-          <p>Claude is writing. This usually takes under a minute. You can leave this page.</p>
+          <p>Claude is working. This usually takes under a minute. You can leave this page.</p>
         </Notice>
       )}
 
@@ -301,14 +301,25 @@ export function ProposalDetail() {
                 {general.map((blocker, index) => (
                   <li key={`general-${index}`}>
                     {blocker.message}
-                    {blocker.code === 'conflict' && (
+                    {blocker.code === 'unchecked' && (
+                      <span className="row">
+                        <button
+                          className="button small"
+                          disabled={locked}
+                          onClick={() => act('check')}
+                        >
+                          Check again
+                        </button>
+                      </span>
+                    )}
+                    {(blocker.code === 'conflict' || blocker.code === 'concern') && (
                       <span className="row">
                         <button
                           className="button small"
                           disabled={locked}
                           onClick={() => act(`conflicts/${blocker.index}/resolve`)}
                         >
-                          Keep the form's version
+                          {blocker.code === 'concern' ? 'Accept it' : "Keep the form's version"}
                         </button>
                         <Link className="button small" to={`${path}/edit`}>
                           Edit the form

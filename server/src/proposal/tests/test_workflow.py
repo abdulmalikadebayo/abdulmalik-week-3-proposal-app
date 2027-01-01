@@ -116,7 +116,8 @@ class BlockerTests(WorkflowTestCase):
             format="json",
         )
         self.assertEqual(
-            [c["resolved"] for c in response.data["conflicts"]], [True, False]
+            [c["resolved"] for c in response.data["conflicts"] if "field" in c],
+            [True, False],
         )
 
     def test_characters_the_pdf_cannot_show_block_and_are_named(self):

@@ -20,7 +20,7 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-async function open(kind: string) {
+async function open(kind: string, changes: object = {}) {
   const event = { id: 1, kind, message: 'It failed.', reference: 'AB12CD34', actor: '' }
   const proposal = {
     id: 2,
@@ -32,6 +32,7 @@ async function open(kind: string) {
     conflicts: [],
     materials: [],
     events: [{ ...event, created_at: '2027-01-01T10:17:40+01:00' }],
+    ...changes,
   }
   vi.stubGlobal(
     'fetch',
@@ -61,4 +62,25 @@ test('a refused file stays in the history only', async () => {
   await open('material_failed')
   expect(history()).toContain('AB12CD34')
   expect(banner()).toBeNull()
+})
+
+test('a concern can be accepted, and a failed check can be run again', async () => {
+  const draft = { key: 'scope', body: 'An app.', versions: [], sources: [], confirmed_figures: [] }
+  await open('intake_edited', {
+    actions: ['edit', 'submit'],
+    sections: [draft],
+    blockers: [
+      { code: 'concern', section: '', message: '1 day is too short.', index: 0 },
+      { code: 'unchecked', section: '', message: 'Not checked.', index: 1 },
+    ],
+  })
+  const buttons = [...page.querySelectorAll('button')]
+  const button = (text: string) => buttons.find((b) => b.textContent === text)!
+  expect(page.textContent).toContain('1 day is too short.')
+  expect(button('Submit for approval').disabled).toBe(true)
+  await act(async () => button('Accept it').click())
+  await act(async () => button('Check again').click())
+  const urls = vi.mocked(fetch).mock.calls.map(([url]) => String(url))
+  expect(urls.some((url) => url.endsWith('/proposals/2/conflicts/0/resolve/'))).toBe(true)
+  expect(urls.some((url) => url.endsWith('/proposals/2/check/'))).toBe(true)
 })

@@ -12,8 +12,14 @@ export function DecisionNotes({ proposal }: { proposal: Proposal }) {
       <ul>
         {kept.map((conflict, index) => (
           <li key={index}>
-            The salesperson kept “{conflict.form_value}”, but {conflict.material_name} says “
-            {conflict.material_value}”.
+            {conflict.problem ? (
+              <>The salesperson accepted this concern: {conflict.problem}</>
+            ) : (
+              <>
+                The salesperson kept “{conflict.form_value}”, but {conflict.material_name} says “
+                {conflict.material_value}”.
+              </>
+            )}
           </li>
         ))}
         {figures.length > 0 && (

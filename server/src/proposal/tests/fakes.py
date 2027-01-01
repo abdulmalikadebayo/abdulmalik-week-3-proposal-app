@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from proposal.services.drafting import DraftOutput, SectionOutput
+from proposal.services.drafting import DraftOutput, ReviewOutput, SectionOutput
 
 
 def full_draft(**changes) -> DraftOutput:
@@ -16,9 +16,14 @@ def full_draft(**changes) -> DraftOutput:
             "next_steps": section("Reply to agree a start date."),
             "questions": ["Who will own the app?"],
             "conflicts": [],
+            "concerns": [],
             **changes,
         }
     )
+
+
+def review(**changes) -> ReviewOutput:
+    return ReviewOutput(**{"questions": [], "conflicts": [], "concerns": [], **changes})
 
 
 class FakeClient:

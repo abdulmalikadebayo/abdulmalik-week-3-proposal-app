@@ -67,18 +67,29 @@ export interface Section {
 }
 
 export interface Blocker {
-  code: 'not_drafted' | 'missing' | 'figure' | 'stale' | 'conflict' | 'job_running' | 'characters'
+  code:
+    | 'not_drafted'
+    | 'missing'
+    | 'figure'
+    | 'stale'
+    | 'conflict'
+    | 'concern'
+    | 'unchecked'
+    | 'job_running'
+    | 'characters'
   section: string
   message: string
   figure?: string
   index?: number
 }
 
+/** A form answer that disagrees with a material, or a problem Claude found in the form. */
 export interface Conflict {
-  form_value: string
-  material_name: string
-  material_value: string
-  /** The salesperson chose the form over the material. */
+  form_value?: string
+  material_name?: string
+  material_value?: string
+  problem?: string
+  /** The salesperson chose to leave the form as it is. */
   kept?: boolean
 }
 

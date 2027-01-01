@@ -110,7 +110,15 @@ def submission_blockers(proposal: Proposal) -> list[dict]:
             )
 
     for index, conflict in enumerate(proposal.conflicts):
-        if not conflict.get("resolved"):
+        if conflict.get("resolved"):
+            continue
+        if conflict.get("unchecked"):
+            if not is_job_running(proposal):
+                message = "Claude has not checked your latest changes."
+                blockers.append(_blocker("unchecked", "", message, index=index))
+        elif problem := conflict.get("problem"):
+            blockers.append(_blocker("concern", "", problem, index=index))
+        else:
             blockers.append(
                 _blocker(
                     "conflict",
@@ -231,8 +239,15 @@ def resolve_conflict(proposal_id: int, actor: User, index: int) -> None:
     if index >= len(proposal.conflicts):
         raise Http404("That conflict does not exist.")
     conflict = proposal.conflicts[index]
+    if is_job_running(proposal):
+        raise WorkflowError("Claude is still writing. Wait for it to finish.")
+    if conflict.get("unchecked"):
+        raise WorkflowError("Ask Claude to check your latest changes first.")
     conflict["resolved"] = conflict["kept"] = True
     proposal.save(update_fields=["conflicts", "updated_at"])
+    if problem := conflict.get("problem"):
+        log_event(proposal, actor, "concern_accepted", f"Accepted as it is: {problem}")
+        return
     log_event(
         proposal,
         actor,

@@ -12,6 +12,7 @@ urlpatterns = [
         name="material",
     ),
     path("<int:pk>/generate/", api.GenerateProposalAPIView.as_view(), name="generate"),
+    path("<int:pk>/check/", api.CheckProposalAPIView.as_view(), name="check"),
     path(
         "<int:pk>/sections/<str:key>/regenerate/",
         api.RegenerateSectionAPIView.as_view(),

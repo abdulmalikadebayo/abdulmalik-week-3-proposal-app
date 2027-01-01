@@ -18,6 +18,11 @@ test('the manager sees kept conflicts and open questions', () => {
   expect(html).toContain('Who signs?')
 })
 
+test('the manager sees a concern the salesperson accepted', () => {
+  const html = show({ conflicts: [{ problem: '1 day is too short.', kept: true }] })
+  expect(html).toContain('accepted this concern: 1 day is too short.')
+})
+
 test('a conflict fixed in the form is not shown', () => {
   expect(show({ conflicts: [{ ...conflict, kept: false }] })).toBe('')
 })

@@ -10,7 +10,6 @@ interface Field {
   key: keyof Intake
   label: string
   type?: 'text' | 'email' | 'date' | 'long'
-  required?: boolean
   hint?: string
 }
 
@@ -18,28 +17,22 @@ const GROUPS: { title: string; fields: Field[] }[] = [
   {
     title: 'Client',
     fields: [
-      { key: 'company_name', label: 'Company name', required: true },
-      { key: 'client_name', label: 'Client name', required: true },
+      { key: 'company_name', label: 'Company name' },
+      { key: 'client_name', label: 'Client name' },
       {
         key: 'client_email',
         label: 'Client email',
         type: 'email',
-        required: true,
         hint: 'The approved proposal is sent here.',
       },
       { key: 'date_of_call', label: 'Date of call', type: 'date' },
-      { key: 'salesperson_name', label: 'Salesperson name', required: true },
+      { key: 'salesperson_name', label: 'Salesperson name' },
     ],
   },
   {
     title: 'What they need',
     fields: [
-      {
-        key: 'client_needs_summary',
-        label: "Summary of client's needs",
-        type: 'long',
-        required: true,
-      },
+      { key: 'client_needs_summary', label: "Summary of client's needs", type: 'long' },
       { key: 'project_scope', label: 'Project scope', type: 'long' },
       { key: 'goals_and_objectives', label: 'Goals and objectives', type: 'long' },
       {
@@ -139,7 +132,8 @@ export function ProposalForm() {
       <Link to={id ? `/proposals/${id}` : '/'}>Back</Link>
       <h1>{id ? 'Edit the form' : 'New proposal'}</h1>
       <p className="muted">
-        Blank optional fields are flagged later and must be filled in before approval.
+        Every field is needed. If something is not agreed yet, write “To be confirmed” and the app
+        will remind you before approval.
       </p>
       {error != null && (
         <Notice error={error}>
@@ -178,7 +172,7 @@ export function ProposalForm() {
                 const shared = {
                   id: field.key,
                   value: values[field.key] ?? '',
-                  required: field.required,
+                  required: true,
                   'aria-invalid': problem ? true : undefined,
                   'aria-describedby': `${field.key}-help`,
                   onChange: (event: { target: { value: string } }) => {
@@ -188,10 +182,7 @@ export function ProposalForm() {
                 }
                 return (
                   <div className="field" key={field.key}>
-                    <label htmlFor={field.key}>
-                      {field.label}
-                      {!field.required && <span className="muted"> (optional)</span>}
-                    </label>
+                    <label htmlFor={field.key}>{field.label}</label>
                     {field.type === 'long' ? (
                       <textarea rows={3} {...shared} />
                     ) : (

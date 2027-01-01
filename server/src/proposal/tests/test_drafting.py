@@ -11,13 +11,13 @@ from proposal.models import Proposal, Section
 from proposal.services import intake, jobs
 from user.models import Profile
 
-from .fakes import FakeClient, full_draft
+from .fakes import FakeClient, full_draft, review
 from .helpers import INTAKE, make_user
 
 REQUEST = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
 
 
-class DraftingTests(APITestCase):
+class DraftingTestCase(APITestCase):
     def setUp(self):
         self.sales = make_user("sales", Profile.Role.SALES)
         self.client.force_authenticate(self.sales)
@@ -41,6 +41,8 @@ class DraftingTests(APITestCase):
     def latest(self):
         return self.client.get(self.url).data
 
+
+class DraftingTests(DraftingTestCase):
     def test_a_full_draft_fills_claudes_sections_only(self):
         intake.add_material(self.proposal.pk, self.sales, "notes.txt", "Two depots")
         response = self.run_with(FakeClient(full_draft()))
@@ -191,3 +193,109 @@ class DraftingTests(APITestCase):
         self.assertEqual(fake.calls, [])
         self.run_with(fake)
         self.assertEqual(self.latest()["events"][0]["kind"], "drafted")
+
+
+CONCERN = {"field": "proposed_timeline", "problem": "1 day is too short for an app."}
+CONFLICT = {
+    "field": "estimated_pricing",
+    "form_value": "₦2.5m",
+    "material_value": "₦2m budget",
+    "material_name": "notes.txt",
+}
+
+
+class ReviewTests(DraftingTestCase):
+    """Claude checks that the form makes sense, and again after each form edit."""
+
+    def setUp(self):
+        super().setUp()
+        self.run_with(FakeClient(full_draft(concerns=[CONCERN], conflicts=[CONFLICT])))
+
+    def edit(self, fake, **changes):
+        version = Proposal.objects.get().version
+        with (
+            patch("proposal.services.drafting.get_client", return_value=fake),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            return self.client.patch(
+                self.url, {"version": version, **changes}, format="json"
+            )
+
+    def codes(self):
+        return [b["code"] for b in self.latest()["blockers"] if b["code"] != "stale"]
+
+    def test_a_concern_blocks_until_it_is_accepted(self):
+        self.assertEqual(self.codes(), ["conflict", "concern"])
+        self.client.post(self.url + "conflicts/1/resolve/")
+        self.assertEqual(self.codes(), ["conflict"])
+        self.assertIn("1 day is too short", self.latest()["events"][0]["message"])
+
+    def test_editing_the_form_checks_it_again_without_rewriting_the_sections(self):
+        before = {s.key: s.body for s in self.proposal.sections.all()}
+        fake = FakeClient(review(concerns=[CONCERN], questions=["Why 1 day?"]))
+        response = self.edit(fake, proposed_timeline="1 day")
+        self.assertEqual(response.status_code, 200)
+        content = fake.calls[0]["messages"][0]["content"]
+        self.assertIn("proposed_timeline: 1 day", content)
+        self.assertEqual(self.codes(), ["concern"])
+        data = self.latest()
+        self.assertEqual(data["questions"], ["Why 1 day?"])
+        self.assertEqual(data["events"][0]["kind"], "checked")
+        after = {s.key: s.body for s in self.proposal.sections.all()}
+        self.assertEqual(after, {**before, "timeline": "1 day"})
+
+    def test_a_fixed_form_clears_the_concern(self):
+        self.edit(FakeClient(review()), proposed_timeline="8 weeks")
+        self.assertEqual(self.codes(), [])
+
+    def test_a_conflict_already_settled_is_not_asked_again(self):
+        self.client.post(self.url + "conflicts/0/resolve/")
+        again = {**CONFLICT, "material_value": "a ₦2m budget"}
+        self.edit(FakeClient(review(conflicts=[again])), proposed_timeline="8 weeks")
+        self.assertEqual(self.codes(), [])
+        self.assertTrue(self.latest()["conflicts"][0]["kept"])
+        # A new price is a new decision.
+        self.edit(FakeClient(review(conflicts=[again])), estimated_pricing="₦3m")
+        self.assertEqual(self.codes(), ["conflict"])
+
+    def test_a_failed_check_keeps_the_proposal_blocked_until_it_is_run_again(self):
+        broken = FakeClient(error=anthropic.APIConnectionError(request=REQUEST))
+        with self.assertLogs("proposal", "ERROR"):
+            self.edit(broken, proposed_timeline="1 day")
+        data = self.latest()
+        self.assertTrue(data["events"][0]["reference"])
+        self.assertIn("unchecked", self.codes())
+        index = next(b["index"] for b in data["blockers"] if b["code"] == "unchecked")
+        refused = self.client.post(f"{self.url}conflicts/{index}/resolve/")
+        self.assertEqual(refused.status_code, 409)
+        response = self.run_with(FakeClient(review()), "check/")
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(self.codes(), [])
+
+    def test_contact_details_are_not_worth_a_check(self):
+        fake = FakeClient(review())
+        self.edit(fake, client_email="new@brightfoods.example", client_name="Ada O")
+        self.assertEqual(fake.calls, [])
+        self.assertEqual(self.codes(), ["conflict", "concern"])
+
+    def test_nothing_is_checked_before_the_first_draft(self):
+        Section.objects.update(body="")
+        fake = FakeClient(review())
+        self.edit(fake, proposed_timeline="1 day")
+        self.assertEqual(fake.calls, [])
+        self.assertNotIn("unchecked", self.codes())
+
+    def test_an_edit_while_claude_is_working_is_saved_and_still_needs_a_check(self):
+        fake = FakeClient(review())
+        answer = fake.messages.parse
+
+        def edit_then_answer(**kwargs):
+            if Proposal.objects.get().proposed_timeline != "1 day":
+                inner = self.edit(fake, proposed_timeline="1 day")
+                self.assertEqual(inner.status_code, 200)
+            return answer(**kwargs)
+
+        fake.messages.parse = edit_then_answer
+        self.edit(fake, proposed_timeline="8 weeks")
+        self.assertEqual(Proposal.objects.get().proposed_timeline, "1 day")
+        self.assertEqual(self.codes(), ["unchecked"])

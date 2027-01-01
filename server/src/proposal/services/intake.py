@@ -20,6 +20,17 @@ INTAKE_FIELDS = [
     "proposed_timeline",
     "estimated_pricing",
 ]
+# A change to one of these can make the form contradict itself or the materials.
+CHECKED_FIELDS = {
+    "client_needs_summary",
+    "project_scope",
+    "goals_and_objectives",
+    "recommended_services",
+    "proposed_timeline",
+    "estimated_pricing",
+}
+# Stands in the conflicts list until Claude has checked the latest form.
+UNCHECKED = {"unchecked": True, "resolved": False}
 # The template's own wording, shown under these sections.
 SECTION_NOTES = {
     Section.Key.TIMELINE: "This includes implementation, testing, and feedback "
@@ -49,11 +60,18 @@ def lock_draft(proposal_id: int) -> Proposal:
     return proposal
 
 
-def mark_stale(proposal: Proposal) -> None:
-    """Claude's text no longer reflects the form and materials."""
-    proposal.sections.exclude(key__in=FIXED_SECTIONS).exclude(body="").update(
-        is_stale=True
+def mark_stale(proposal: Proposal) -> bool:
+    """Claude's text no longer reflects the form and materials. False if no text."""
+    marked = (
+        proposal.sections.exclude(key__in=FIXED_SECTIONS)
+        .exclude(body="")
+        .update(is_stale=True)
     )
+    return bool(marked)
+
+
+def needs_check(proposal: Proposal) -> bool:
+    return any(conflict.get("unchecked") for conflict in proposal.conflicts)
 
 
 def _bump_version(proposal: Proposal) -> None:
@@ -100,15 +118,19 @@ def update_intake(proposal_id: int, actor: User, version: int, values: dict):
     for field in changed:
         setattr(proposal, field, values[field])
     for conflict in proposal.conflicts:
-        if conflict["field"] in changed:
+        if conflict.get("material_value") and conflict["field"] in changed:
             conflict["form_value"] = values[conflict["field"]]
             conflict["resolved"] = _agrees(conflict)
             conflict["kept"] = False
     proposal.version += 1
-    proposal.save()
     _copy_fixed_sections(proposal)
-    if set(changed) - {"client_email"}:
-        mark_stale(proposal)
+    is_drafted = set(changed) - {"client_email"} and mark_stale(proposal)
+    if is_drafted and CHECKED_FIELDS & set(changed):
+        # Concerns were about the old answers. The next check raises them again.
+        proposal.conflicts = [
+            c for c in proposal.conflicts if c.get("material_value")
+        ] + [UNCHECKED]
+    proposal.save()
     log_event(proposal, actor, "intake_edited", f"Form edited: {', '.join(changed)}")
     return proposal
 

@@ -11,7 +11,9 @@ The project brief is in [PRD.md](PRD.md), with its reference templates in `asset
 2. Claude writes five sections. The timeline and pricing are copied from the form.
 3. The salesperson edits or regenerates single sections. Missing details, conflicts Claude
    reported, and most figures that are not in the form or materials block submission until
-   the salesperson fixes or confirms them.
+   the salesperson fixes or confirms them. So does a concern Claude raises about the form,
+   such as a timeline too short for the work. Claude checks the form again after each edit
+   to the needs, scope, goals, services, timeline or price.
 4. A manager gets an email, signs in, and approves or returns the proposal with comments.
 5. The salesperson sends it. The client gets a private link and a PDF.
 6. Each step is kept in the proposal's history, with a reference code for a failed draft,

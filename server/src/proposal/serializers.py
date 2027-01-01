@@ -13,6 +13,18 @@ class IntakeSerializer(serializers.ModelSerializer):
     class Meta:
         model = Proposal
         fields = INTAKE_FIELDS
+        # The model allows blanks, because older drafts have them.
+        extra_kwargs = {
+            field: {"required": True, "allow_blank": False}
+            for field in INTAKE_FIELDS
+            if field != "date_of_call"
+        } | {
+            "date_of_call": {
+                "required": True,
+                "allow_null": False,
+                "error_messages": {"null": "This field may not be blank."},
+            }
+        }
 
     def validate_date_of_call(self, value):
         if value and value > timezone.localdate():

@@ -64,11 +64,21 @@ class IntakeTests(APITestCase):
         today = timezone.localdate().isoformat()
         self.assertEqual(self.create(date_of_call=today).status_code, 201)
 
-    def test_optional_fields_can_be_blank(self):
-        response = self.create(
-            estimated_pricing="", proposed_timeline="", date_of_call=None
-        )
-        self.assertEqual(response.status_code, 201)
+    def test_every_field_is_needed(self):
+        blank = {field: "" for field in INTAKE} | {"date_of_call": None}
+        for response in (
+            self.create(**blank),
+            self.client.post("/api/proposals/", {}, format="json"),
+        ):
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(set(response.data["fields"]), set(INTAKE))
+        self.assertFalse(Proposal.objects.exists())
+
+    def test_a_field_cannot_be_emptied_later(self):
+        url = f"/api/proposals/{self.create().data['id']}/"
+        edit = {"version": 1, "proposed_timeline": " "}
+        response = self.client.patch(url, edit, format="json")
+        self.assertEqual(set(response.data["fields"]), {"proposed_timeline"})
 
     def test_editing_updates_fixed_sections_and_marks_drafted_ones_stale(self):
         proposal_id = self.create().data["id"]
