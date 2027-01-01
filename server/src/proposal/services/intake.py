@@ -90,6 +90,10 @@ def update_intake(proposal_id: int, actor: User, version: int, values: dict):
         return proposal
     for field in changed:
         setattr(proposal, field, values[field])
+    # The form no longer says what Claude compared with the materials.
+    for conflict in proposal.conflicts:
+        if conflict["field"] in changed:
+            conflict["resolved"] = True
     proposal.version += 1
     proposal.save()
     _copy_fixed_sections(proposal)

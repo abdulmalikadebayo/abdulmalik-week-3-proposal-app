@@ -155,6 +155,7 @@ def _build_message(proposal: Proposal, pdf: bytes) -> EmailMessage:
         ),
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[snapshot["client_email"]],
+        reply_to=[proposal.owner.email] if proposal.owner.email else None,
     )
     message.attach("Proposal.pdf", pdf, "application/pdf")
     return message

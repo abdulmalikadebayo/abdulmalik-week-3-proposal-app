@@ -24,6 +24,15 @@ export function onSignedOut(listener: () => void) {
   return () => window.removeEventListener(SIGNED_OUT, listener)
 }
 
+/** Another tab signed in or out, so this tab would show the wrong person. */
+export function onOtherTab(listener: () => void) {
+  const check = (event: StorageEvent) => {
+    if (event.key === TOKEN_KEY || event.key === null) listener()
+  }
+  window.addEventListener('storage', check)
+  return () => window.removeEventListener('storage', check)
+}
+
 interface Options {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   body?: unknown

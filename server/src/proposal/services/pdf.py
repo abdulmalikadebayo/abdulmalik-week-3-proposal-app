@@ -1,7 +1,10 @@
 import logging
+import unicodedata
 from datetime import date
+from functools import cache
 from pathlib import Path
 
+from fontTools.ttLib import TTFont
 from fpdf import FPDF
 
 # fpdf2 logs a warning for every character the font lacks, such as an emoji.
@@ -11,6 +14,23 @@ logging.getLogger("fontTools").setLevel(logging.ERROR)
 FONTS = Path(__file__).resolve().parent.parent / "fonts"
 INK, MUTED, ACCENT = (28, 35, 43), (95, 106, 117), (15, 92, 82)
 MARGIN = 22
+
+
+@cache
+def _known_characters() -> frozenset[int]:
+    with TTFont(FONTS / "NotoSans-Regular.ttf") as font:
+        return frozenset(font.getBestCmap())
+
+
+def unsupported_characters(text: str) -> list[str]:
+    """Characters the PDF would silently leave out, such as an emoji."""
+    return [
+        character
+        for character in dict.fromkeys(text)
+        # Line breaks and invisible joiners never show, so they cannot go missing.
+        if unicodedata.category(character) not in ("Cc", "Cf")
+        and ord(character) not in _known_characters()
+    ]
 
 
 def long_date(iso: str) -> str:

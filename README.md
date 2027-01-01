@@ -1,7 +1,7 @@
 # Koya Proposals
 
 Turns discovery call notes into a client-ready proposal. Claude drafts it, a salesperson
-edits it, a manager approves it, and the client receives exactly the approved version.
+edits it, a manager approves it, and the client receives the approved version.
 
 The project brief is in [PRD.md](PRD.md), with its reference templates in `assets/`.
 
@@ -9,11 +9,13 @@ The project brief is in [PRD.md](PRD.md), with its reference templates in `asset
 
 1. A salesperson fills in the form and can add supporting material (PDF, TXT, MD or notes).
 2. Claude writes five sections. The timeline and pricing are copied from the form.
-3. The salesperson edits or regenerates single sections. Missing details, conflicts and
-   figures that are not in the form or materials block submission.
+3. The salesperson edits or regenerates single sections. Missing details, conflicts Claude
+   reported, and most figures that are not in the form or materials block submission until
+   the salesperson fixes or confirms them.
 4. A manager gets an email, signs in, and approves or returns the proposal with comments.
 5. The salesperson sends it. The client gets a private link and a PDF.
-6. Every step and failure is kept in the proposal's history. The list exports to CSV.
+6. Each step is kept in the proposal's history, with a reference code for a failed draft,
+   upload, PDF or email. The list exports to CSV.
 
 ## Run it locally
 
@@ -52,8 +54,8 @@ talk to Vercel, which forwards `/api/` to ECS.
 1. **Database:** create a Supabase project and turn off its Data API, because it can expose
    the tables publicly.
 2. **API:** pushing to `main` builds the image and pushes it to Amazon ECR as
-   `koya-proposals-main`. The GitHub repository needs the secrets `AWS_ACCESS_KEY` and
-   `AWS_SECRET_KEY`. Run the image on ECS on port 80, with the health check on
+   `koya-proposals-main`, then redeploys the ECS service. The GitHub repository needs the
+   secrets `AWS_ACCESS_KEY`, `AWS_SECRET_KEY`, `ECS_CLUSTER` and `ECS_SERVICE`. Run the image on ECS on port 80, with the health check on
    `/api/health/` and the settings below.
 3. **Frontend:** put the ECS address in [frontend/vercel.json](frontend/vercel.json), then
    import the repository in Vercel with `frontend` as the root directory.
@@ -68,6 +70,7 @@ talk to Vercel, which forwards `/api/` to ECS.
 | `ANTHROPIC_API_KEY` | The Claude key |
 | `RESEND_API_KEY` | The Resend key |
 | `DEFAULT_FROM_EMAIL` | The sender, on a domain verified in Resend |
+| `DAILY_EMAIL_LIMIT` | Most emails the app sends in a day, 30 if not set |
 
 Database changes run when the container starts. To create the demo accounts, run the image
 once with `RUN_TASK=seed_demo` and the `DEMO_*` settings.

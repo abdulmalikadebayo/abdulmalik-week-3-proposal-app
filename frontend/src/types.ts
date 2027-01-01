@@ -67,7 +67,7 @@ export interface Section {
 }
 
 export interface Blocker {
-  code: 'not_drafted' | 'missing' | 'figure' | 'stale' | 'conflict' | 'job_running'
+  code: 'not_drafted' | 'missing' | 'figure' | 'stale' | 'conflict' | 'job_running' | 'characters'
   section: string
   message: string
   figure?: string

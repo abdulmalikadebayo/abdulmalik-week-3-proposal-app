@@ -1,3 +1,5 @@
+from django.utils import timezone
+
 from rest_framework import serializers
 
 from .models import Event, Material, Proposal, Section, SectionVersion
@@ -11,6 +13,11 @@ class IntakeSerializer(serializers.ModelSerializer):
     class Meta:
         model = Proposal
         fields = INTAKE_FIELDS
+
+    def validate_date_of_call(self, value):
+        if value and value > timezone.localdate():
+            raise serializers.ValidationError("The call cannot be in the future.")
+        return value
 
 
 class SectionVersionSerializer(serializers.ModelSerializer):

@@ -67,6 +67,16 @@ test('says so when the session has ended', async () => {
   expect(page.textContent).toContain('Your session has ended. Sign in again.')
 })
 
+test('a tab reloads when another tab signs in as someone else', async () => {
+  const reload = vi.fn()
+  vi.stubGlobal('location', { reload })
+  await show()
+  window.dispatchEvent(new StorageEvent('storage', { key: 'koya-role' }))
+  expect(reload).not.toHaveBeenCalled()
+  window.dispatchEvent(new StorageEvent('storage', { key: 'koya-token' }))
+  expect(reload).toHaveBeenCalledOnce()
+})
+
 test('a refused submission lists every reason', async () => {
   const error = new ApiError(409, 'This proposal is not ready to submit.', '', {
     blockers: [{ message: 'Estimated pricing is blank in the form.' }],

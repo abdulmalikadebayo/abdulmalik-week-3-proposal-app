@@ -12,6 +12,13 @@ import type { Action, Proposal } from '../types'
 import { useLeaveWarning } from '../useLeaveWarning'
 
 const FROM_FORM = ['timeline', 'pricing']
+// What the manager compares the draft with. Timeline and pricing are in the draft itself.
+const FORM_ANSWERS = [
+  ['client_needs_summary', "Client's needs"],
+  ['project_scope', 'Project scope'],
+  ['goals_and_objectives', 'Goals and objectives'],
+  ['recommended_services', 'Recommended services'],
+] as const
 
 export function ProposalDetail() {
   const { id } = useParams()
@@ -308,6 +315,17 @@ export function ProposalDetail() {
                   <li key={question}>{question}</li>
                 ))}
               </ul>
+            </section>
+          )}
+          {isManager && (
+            <section className="rail-block">
+              <h2>What the salesperson entered</h2>
+              {FORM_ANSWERS.map(([key, label]) => (
+                <details key={key} open={can('decide')}>
+                  <summary>{label}</summary>
+                  <p className="wrap answer">{proposal[key] || 'Left blank.'}</p>
+                </details>
+              ))}
             </section>
           )}
           <Materials

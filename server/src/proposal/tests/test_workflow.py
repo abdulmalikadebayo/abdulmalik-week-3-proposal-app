@@ -99,6 +99,36 @@ class BlockerTests(WorkflowTestCase):
         self.post(self.sales, "sections/scope/confirm")
         self.assertEqual(self.post(self.sales, "submit").status_code, 200)
 
+    def test_changing_the_field_in_the_form_settles_its_conflict(self):
+        conflict = {
+            "field": "estimated_pricing",
+            "form_value": "₦2.5m",
+            "material_name": "Notes",
+            "material_value": "₦4m",
+            "resolved": False,
+        }
+        other = {**conflict, "field": "proposed_timeline"}
+        Proposal.objects.update(conflicts=[conflict, other])
+        self.client.force_authenticate(self.sales)
+        response = self.client.patch(
+            f"/api/proposals/{self.proposal.pk}/",
+            {"version": self.proposal.version, "estimated_pricing": "₦4m"},
+            format="json",
+        )
+        self.assertEqual(
+            [c["resolved"] for c in response.data["conflicts"]], [True, False]
+        )
+
+    def test_characters_the_pdf_cannot_show_block_and_are_named(self):
+        self.edit("scope", body="At least ≥ 12 branches 🎉")
+        message = self.assertBlocked("characters")[0]["message"]
+        self.assertIn("≥", message)
+        self.assertIn("🎉", message)
+
+    def test_common_names_and_currencies_are_not_blocked(self):
+        self.edit("scope", body="Ọláyínká’s café – €, £, ₦ “quoted” …\n- 12 branches")
+        self.assertEqual(self.post(self.sales, "submit").status_code, 200)
+
     def test_a_conflict_blocks_until_resolved(self):
         conflict = {
             "field": "estimated_pricing",

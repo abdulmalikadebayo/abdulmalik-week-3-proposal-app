@@ -77,6 +77,10 @@ class SendTests(DeliveryTestCase):
         self.assertEqual(attachment.mimetype, "application/pdf")
         self.assertTrue(attachment.content.startswith(b"%PDF"))
 
+    def test_a_client_reply_goes_to_the_salesperson(self):
+        self.send()
+        self.assertEqual(mail.outbox[0].reply_to, [self.sales.email])
+
     def test_nothing_unapproved_can_be_sent(self):
         for status in ("draft", "in_review", "sending", "sent", "send_unconfirmed"):
             with self.subTest(status):

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { getToken, onSignedOut, request, setToken } from './api'
+import { getToken, onOtherTab, onSignedOut, request, setToken } from './api'
 import { Notice } from './components/Notice'
 import type { Profile, Role } from './types'
 
@@ -24,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(Boolean(getToken()))
   const [error, setError] = useState<unknown>(null)
 
+  useEffect(() => onOtherTab(() => location.reload()), [])
   useEffect(
     () =>
       onSignedOut(() => {

@@ -13,6 +13,7 @@ make setup              # migrate, create a local admin, run
 
 ## Everyday commands
 
+- `make demo`: the sales and manager accounts, which sign in to the app
 - `make run`: API on http://localhost:8001
 - `make test`: all tests
 - `make tidy`: format the code

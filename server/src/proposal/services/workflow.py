@@ -14,14 +14,10 @@ from .drafting import DRAFTED_KEYS, PLACEHOLDER, PROMPT_FIELDS
 from .errors import ServiceError, VersionConflict, WorkflowError
 from .events import log_event
 from .figures import unsupported_figures
-from .intake import (
-    FIXED_SECTIONS,
-    INTAKE_FIELDS,
-    SECTION_NOTES,
-    lock_draft,
-    lock_proposal,
-)
+from .intake import (FIXED_SECTIONS, INTAKE_FIELDS, SECTION_NOTES, lock_draft,
+                     lock_proposal)
 from .jobs import is_job_running
+from .pdf import unsupported_characters
 from .sections import replace_body
 
 Status = Proposal.Status
@@ -35,9 +31,23 @@ NEEDED_FIELDS = {
     "estimated_pricing": ("Estimated pricing", "pricing"),
 }
 
+# Printed at the top and bottom of the PDF.
+SHOWN_FIELDS = {
+    "company_name": "Company name",
+    "client_name": "Client name",
+    "salesperson_name": "Salesperson name",
+}
+
 
 def _blocker(code: str, section: str, message: str, **extra) -> dict:
     return dict(code=code, section=section, message=message, **extra)
+
+
+def _character_blocker(section: str, title: str, text: str) -> list[dict]:
+    if not (found := unsupported_characters(text)):
+        return []
+    message = f"{title} has characters the PDF cannot show: {' '.join(found[:10])}"
+    return [_blocker("characters", section, message)]
 
 
 def submission_blockers(proposal: Proposal) -> list[dict]:
@@ -51,6 +61,9 @@ def submission_blockers(proposal: Proposal) -> list[dict]:
                 _blocker("missing", section, f"{label} is blank in the form.")
             )
 
+    for field, label in SHOWN_FIELDS.items():
+        blockers += _character_blocker("", label, getattr(proposal, field))
+
     known = [str(getattr(proposal, field) or "") for field in PROMPT_FIELDS]
     known += [material.text for material in proposal.materials.all()]
     for section in proposal.sections.all():
@@ -63,6 +76,7 @@ def submission_blockers(proposal: Proposal) -> list[dict]:
                     f"{title} has a detail that is still to be confirmed.",
                 )
             )
+        blockers += _character_blocker(section.key, title, section.body)
         if section.key in FIXED_SECTIONS:
             continue
         if not section.body:

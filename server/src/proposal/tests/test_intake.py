@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
 
 from rest_framework.test import APITestCase
 
@@ -50,6 +53,16 @@ class IntakeTests(APITestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(set(response.data["fields"]), {"client_email", "company_name"})
         self.assertIn("error", response.data)
+
+    def test_a_call_in_the_future_is_refused(self):
+        tomorrow = timezone.localdate() + timedelta(days=1)
+        response = self.create(date_of_call=tomorrow.isoformat())
+        self.assertEqual(
+            response.data["fields"],
+            {"date_of_call": ["The call cannot be in the future."]},
+        )
+        today = timezone.localdate().isoformat()
+        self.assertEqual(self.create(date_of_call=today).status_code, 201)
 
     def test_optional_fields_can_be_blank(self):
         response = self.create(
